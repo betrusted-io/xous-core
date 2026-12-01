@@ -6,6 +6,7 @@ mod utils;
 use utils::*;
 mod builder;
 use builder::*;
+mod dis;
 mod verifier;
 use std::{env, fs, path::Path, path::PathBuf};
 
@@ -313,6 +314,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .add_feature("pddb/renode")
                 .add_feature("gam/renode")
                 .add_feature("modals/renode");
+        }
+        Some("ipc-ci") => {
+            // Minimum-package Renode image (cf. libstd-test: no PDDB, no
+            // first-boot UX, signature checks bypassed -> unattended boot)
+            // plus the xous-ipc regression suite: a skeleton MutableBorrow
+            // echo server and the on-target test runner that drives
+            // Buffer/into_buf/replace/as_flat/to_original corner cases and
+            // emits the TEST/DONE sentinel stream.
+            builder.target_renode().add_services(&base_pkgs).add_services(&get_cratespecs());
+            builder.add_loader_feature("renode-bypass");
+            builder.add_service("ipc-echo", LoaderRegion::Ram).add_service("ipc-tests", LoaderRegion::Ram);
         }
         Some("std-net-ci") => {
             // The libstd-net image plus the on-target std::net test runner;
@@ -795,6 +807,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             builder.set_baremetal(true).target_baremetal_bao1x("erasure").set_sigblock_size(sigblock_size);
         }
 
+        Some("bao1x-primordial") => {
+            let board = "board-dabao";
+            builder.set_board(board);
+            builder.add_loader_feature(board);
+
+            let sigblock_size = bao1x_api::signatures::SIGBLOCK_LEN;
+            update_flash_origin(
+                "primordial/src/link.x",
+                (bao1x_api::BOOT0_START + sigblock_size + STATICS_LEN) as u32,
+            )?;
+            builder.set_baremetal(true).target_baremetal_bao1x("primordial").set_sigblock_size(sigblock_size);
+        }
+
         Some("baremetal-bao1x-evb") => {
             let sigblock_size = bao1x_api::signatures::SIGBLOCK_LEN;
             update_flash_origin(
@@ -1082,12 +1107,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some("arm-tiny") => {
             builder
                 .target_arm()
-                .add_services([
-                    "xous-log",
-                    "xous-ticktimer",
-                    "xous-names",
-                    "ticktimer-test-client",
-                ])
+                .add_services(["xous-log", "xous-ticktimer", "xous-names", "ticktimer-test-client"])
                 .add_kernel_feature("v2p") // required to use LCD DMA with lcd-console
                 .add_feature("atsama5d27")
                 .add_feature("lcd-console")
@@ -1122,6 +1142,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let third_party_test = builder.thirdparty_test();
 
     builder.build()?;
+
+    // optional convenience: disassemble the primordial ELF if a RISC-V objdump
+    // happens to be installed. Never fails the build; see dis.rs.
+    if let Some("bao1x-primordial") = task.as_deref() {
+        let mut elf = project_root();
+        elf.push("target");
+        elf.push(crate::TARGET_TRIPLE_RISCV32_KERNEL);
+        elf.push("release");
+        elf.push("primordial");
+        let _ = dis::try_disassemble(&elf);
+    }
 
     // the intent of this call is to check that crates we are sourcing from crates.io
     // match the crates in our local source. The usual cause of an inconsistency is
@@ -1283,6 +1314,8 @@ Renode emulation:
  libstd-net              Renode test image for testing network functions. Bypasses sig checks, keys locked out.
  std-net-ci              libstd-net image plus the net-tests runner (on-target std::net CI suite).
  std-net-cross-host-ci        std-net-ci plus the cross-host themes (real DHCP peer on the switch).
+ ipc-ci                  libstd-test image plus ipc-echo and the ipc-tests runner
+                         (on-target xous-ipc Buffer CI suite).
  ffi-test                builds an image for testing C-FFI bindings and integration. [cratespecs] are services
  renode-aes-test         Renode image for AES emulation development. Extremely minimal.
 

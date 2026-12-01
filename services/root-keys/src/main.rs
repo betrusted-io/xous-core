@@ -952,6 +952,9 @@ fn main() -> ! {
                     Ok(_) => {
                         log::info!("going to into reboot arc");
                         keys.pddb_recycle(); // we have brand new root keys from e.g. a factory reset -- recycle the PDDB, as it is no longer mountable.
+                        log::info!("pddb_recycle done");
+                        ticktimer.sleep_ms(500).ok();
+                        log::info!("Initiating UI reboot");
                         send_message(
                             main_cid,
                             xous::Message::new_scalar(Opcode::UxTryReboot.to_usize().unwrap(), 0, 0, 0, 0),
@@ -2375,18 +2378,11 @@ fn main() -> ! {
                 panic!("Password modal for rootkeys quit unexpectedly")
             }
             Some(Opcode::Quit) => {
-                log::warn!("password thread received quit, exiting.");
-                break;
+                log::warn!("password thread received quit: ignoring. This process should never exit.");
             }
             None => {
                 log::error!("couldn't convert opcode");
             }
         }
     }
-    // clean up our program
-    log::trace!("main loop exit, destroying servers");
-    xns.unregister_server(keys_sid).unwrap();
-    xous::destroy_server(keys_sid).unwrap();
-    log::trace!("quitting");
-    xous::terminate_process(0)
 }

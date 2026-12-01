@@ -72,7 +72,7 @@ dependencies = [
  "aes 0.8.4",
  "hex-literal 0.3.4",
  "log",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
 ]
 
@@ -147,11 +147,11 @@ dependencies = [
  "ureq",
  "url",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -355,11 +355,11 @@ dependencies = [
  "num-derive 0.4.2",
  "num-traits",
  "trng",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -389,10 +389,10 @@ dependencies = [
  "usb-bao1x",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
  "xous-swapper",
  "xous-usb-hid",
@@ -422,12 +422,12 @@ dependencies = [
  "rqrr",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -441,9 +441,9 @@ dependencies = [
  "num-traits",
  "num_enum 0.5.11",
  "rkyv 0.8.8",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-names",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -458,7 +458,7 @@ dependencies = [
  "num-derive 0.4.2",
  "num-traits",
  "num_enum 0.5.11",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -476,7 +476,7 @@ dependencies = [
  "sha2-bao1x",
  "slh-dsa",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-riscv",
 ]
 
@@ -500,7 +500,7 @@ dependencies = [
  "slh-dsa",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-riscv",
 ]
 
@@ -518,11 +518,11 @@ dependencies = [
  "rand_core 0.6.4",
  "rkyv 0.8.8",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-api-susres 0.9.69",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -550,10 +550,10 @@ dependencies = [
  "usb-device",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-riscv",
 ]
 
@@ -579,12 +579,12 @@ dependencies = [
  "rand_core 0.6.4",
  "rkyv 0.8.8",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -596,7 +596,7 @@ dependencies = [
  "num-derive 0.4.2",
  "num-traits",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
@@ -610,7 +610,7 @@ dependencies = [
  "num-derive 0.4.2",
  "num-traits",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
@@ -643,7 +643,7 @@ dependencies = [
  "sha2-bao1x",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-bio-bdma",
  "xous-riscv",
 ]
@@ -751,9 +751,9 @@ dependencies = [
  "num-derive 0.4.2",
  "num-traits",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
 ]
 
@@ -769,11 +769,11 @@ dependencies = [
  "num-traits",
  "usb-bao1x",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -888,8 +888,8 @@ dependencies = [
  "num-derive 0.4.2",
  "num-traits",
  "rkyv 0.8.8",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -958,7 +958,7 @@ dependencies = [
  "slh-dsa",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-bio-bdma",
  "xous-riscv",
 ]
@@ -974,6 +974,29 @@ name = "bumpalo"
 version = "3.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "79296716171880943b8470b5f8d03aa55eb2e645a4874bdbb28adb49162e012c"
+
+[[package]]
+name = "bytecheck"
+version = "0.8.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0caa33a2c0edca0419d15ac723dff03f1956f7978329b1e3b5fdaaaed9d3ca8b"
+dependencies = [
+ "bytecheck_derive",
+ "ptr_meta 0.3.0",
+ "rancor",
+ "simdutf8",
+]
+
+[[package]]
+name = "bytecheck_derive"
+version = "0.8.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "89385e82b5d1821d2219e0b095efa2cc1f246cbf99080f3be46a1a85c0d392d9"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.87",
+]
 
 [[package]]
 name = "bytemuck"
@@ -1107,11 +1130,11 @@ dependencies = [
  "rkyv 0.8.8",
  "trng",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -1141,11 +1164,11 @@ dependencies = [
  "trng",
  "ureq",
  "url",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -1310,14 +1333,13 @@ dependencies = [
  "num-derive 0.4.2",
  "num-traits",
  "rkyv 0.8.8",
- "trng",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -1341,14 +1363,13 @@ dependencies = [
  "num-traits",
  "rkyv 0.8.8",
  "trng",
- "typenum",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-semver",
 ]
 
@@ -1412,7 +1433,7 @@ dependencies = [
  "log",
  "rkyv 0.8.8",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-names",
 ]
 
@@ -1471,11 +1492,11 @@ dependencies = [
  "usb-device-xous",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-swapper",
 ]
 
@@ -1843,7 +1864,7 @@ dependencies = [
 [[package]]
 name = "curve25519-dalek"
 version = "4.1.2"
-source = "git+https://github.com/betrusted-io/curve25519-dalek.git?branch=main#16e087ab969a5d3f4099fddca97ac6dbba82bd66"
+source = "git+https://github.com/betrusted-io/curve25519-dalek.git?branch=main#09635d12de83b76f6464db621e9d22f91fdff688"
 dependencies = [
  "cfg-if",
  "cpufeatures 0.2.17",
@@ -1855,7 +1876,7 @@ dependencies = [
  "rustc_version 0.4.0",
  "subtle",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "zeroize",
 ]
 
@@ -1896,7 +1917,7 @@ dependencies = [
 [[package]]
 name = "curve25519-dalek-derive"
 version = "0.1.1"
-source = "git+https://github.com/betrusted-io/curve25519-dalek.git?branch=main#16e087ab969a5d3f4099fddca97ac6dbba82bd66"
+source = "git+https://github.com/betrusted-io/curve25519-dalek.git?branch=main#09635d12de83b76f6464db621e9d22f91fdff688"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1946,7 +1967,7 @@ dependencies = [
  "num-traits",
  "usb-bao1x",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
@@ -2043,8 +2064,8 @@ dependencies = [
  "rand 0.8.5",
  "rand_core 0.6.4",
  "rkyv 0.8.8",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -2078,10 +2099,10 @@ dependencies = [
  "usb-bao1x",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
  "xous-swapper",
  "xous-usb-hid",
@@ -2135,12 +2156,12 @@ dependencies = [
  "usb-bao1x",
  "userprefs",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-usb-hid",
 ]
 
@@ -2369,12 +2390,12 @@ dependencies = [
  "trng",
  "userprefs",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -2390,17 +2411,16 @@ dependencies = [
  "log",
  "num-derive 0.4.2",
  "num-traits",
- "once_cell",
  "precursor-hal",
  "rkyv 0.8.8",
  "spinor",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -2716,12 +2736,13 @@ dependencies = [
  "bao1x-hal",
  "critical-section",
  "digest 0.10.7",
+ "hex 0.4.3",
  "linked_list_allocator",
  "riscv",
  "sha2 0.10.8",
  "sha2-bao1x",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-riscv",
 ]
 
@@ -2798,10 +2819,10 @@ dependencies = [
  "num-derive 0.4.2",
  "num-traits",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
 ]
 
@@ -2856,7 +2877,7 @@ name = "flatipc"
 version = "0.1.0"
 dependencies = [
  "flatipc-derive",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -3076,13 +3097,11 @@ dependencies = [
  "bao1x-hal-service",
  "blitstr2",
  "com",
- "content-plugin-api",
  "digest 0.9.0",
  "enum_dispatch",
  "graphics-server",
  "hex 0.4.3",
  "ime-plugin-api",
- "ime-plugin-shell",
  "keyboard",
  "locales",
  "log",
@@ -3097,12 +3116,12 @@ dependencies = [
  "tts-frontend",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -3170,7 +3189,7 @@ dependencies = [
  "wasi 0.11.0+wasi-snapshot-preview1",
  "wasm-bindgen",
  "wasm-bindgen-test",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-names",
 ]
 
@@ -3232,12 +3251,12 @@ dependencies = [
  "rkyv 0.8.8",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -3360,10 +3379,10 @@ dependencies = [
  "num-traits",
  "tts-frontend",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -3374,10 +3393,10 @@ dependencies = [
  "num-derive 0.4.2",
  "num-traits",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -3453,10 +3472,10 @@ dependencies = [
  "tts-frontend",
  "usb-device-xous",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -3625,11 +3644,11 @@ dependencies = [
  "tts-frontend",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -3641,9 +3660,9 @@ dependencies = [
  "num-traits",
  "rkyv 0.8.8",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-names",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -3656,11 +3675,10 @@ dependencies = [
  "num-traits",
  "rkyv 0.8.8",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -3675,11 +3693,11 @@ dependencies = [
  "rkyv 0.8.8",
  "tts-frontend",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -3737,6 +3755,32 @@ dependencies = [
  "js-sys",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "ipc-echo"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "rkyv 0.8.8",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-api-log",
+ "xous-api-names",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
+]
+
+[[package]]
+name = "ipc-tests"
+version = "0.1.0"
+dependencies = [
+ "ipc-echo",
+ "log",
+ "rkyv 0.8.8",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-api-log",
+ "xous-api-names",
+ "xous-api-ticktimer",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -3807,12 +3851,12 @@ dependencies = [
  "num-traits",
  "rkyv 0.8.8",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -3840,7 +3884,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-ticktimer",
 ]
@@ -3857,12 +3901,12 @@ dependencies = [
  "rkyv 0.8.8",
  "spinor",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -3876,7 +3920,6 @@ dependencies = [
  "bao1x-emu",
  "bao1x-hal",
  "bao1x-hal-service",
- "blowfish",
  "byteorder",
  "cipher 0.4.4",
  "digest 0.10.7",
@@ -3895,11 +3938,11 @@ dependencies = [
  "sha2 0.10.8",
  "subtle",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-swapper",
  "zeroize",
 ]
@@ -3915,9 +3958,9 @@ dependencies = [
  "num-traits",
  "precursor-hal",
  "rkyv 0.8.8",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-names",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "zeroize",
 ]
 
@@ -4022,7 +4065,7 @@ dependencies = [
  "num-derive 0.4.2",
  "num-traits",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
@@ -4049,18 +4092,17 @@ version = "0.1.0"
 dependencies = [
  "bitflags 1.3.2",
  "chrono",
- "locales",
  "log",
  "num-derive 0.4.2",
  "num-traits",
  "rkyv 0.8.8",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-semver",
 ]
 
@@ -4097,7 +4139,7 @@ dependencies = [
  "simple-fatfs",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-pl230",
  "xous-riscv",
 ]
@@ -4140,7 +4182,7 @@ checksum = "a7a70ba024b9dc04c27ea2f0c0548feb474ec5c54bba33a7f72f873a39d07b24"
 name = "log-test-client"
 version = "0.1.0"
 dependencies = [
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -4283,11 +4325,11 @@ dependencies = [
  "trng",
  "tts-frontend",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -4319,11 +4361,11 @@ dependencies = [
  "ureq",
  "url",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -4350,11 +4392,11 @@ dependencies = [
  "trng",
  "ureq",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -4425,12 +4467,12 @@ dependencies = [
  "smoltcp",
  "trng",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-semver",
 ]
 
@@ -4445,10 +4487,10 @@ dependencies = [
  "modals",
  "net",
  "pddb",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
 ]
 
@@ -4914,12 +4956,12 @@ dependencies = [
  "tts-frontend",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-swapper",
  "zeroize",
  "zeroize_derive",
@@ -4933,10 +4975,10 @@ dependencies = [
  "log",
  "modals",
  "pddb",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
 ]
 
@@ -4990,7 +5032,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -5214,6 +5256,26 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 1.0.109",
+]
+
+[[package]]
+name = "primordial"
+version = "0.1.0"
+dependencies = [
+ "bao1x-api 0.1.4",
+ "bao1x-hal",
+ "critical-section",
+ "digest 0.10.7",
+ "hex 0.4.3",
+ "hex-literal 1.0.0",
+ "linked_list_allocator",
+ "riscv",
+ "sha2 0.10.8",
+ "sha2-bao1x",
+ "utralib 0.1.27",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-bio-bdma",
+ "xous-riscv",
 ]
 
 [[package]]
@@ -5683,6 +5745,9 @@ name = "rend"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a31c1f1959e4db12c985c0283656be0925f1539549db1e47c4bd0b8b599e1ef7"
+dependencies = [
+ "bytecheck",
+]
 
 [[package]]
 name = "repl"
@@ -5703,11 +5768,11 @@ dependencies = [
  "num-traits",
  "trng",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -5746,7 +5811,7 @@ dependencies = [
  "spin",
  "untrusted 0.9.0",
  "windows-sys 0.52.0",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-names",
  "xous-ipc 0.9.63",
 ]
@@ -5798,6 +5863,7 @@ version = "0.8.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "395027076c569819ea6035ee62e664f5e03d74e281744f55261dd1afd939212b"
 dependencies = [
+ "bytecheck",
  "bytes",
  "hashbrown 0.14.3",
  "indexmap 2.2.2",
@@ -5869,12 +5935,12 @@ dependencies = [
  "usb-device-xous",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-semver",
  "zeroize",
 ]
@@ -6209,7 +6275,7 @@ dependencies = [
 [[package]]
 name = "sha2"
 version = "0.10.8"
-source = "git+https://github.com/betrusted-io/hashes.git?branch=sha2-v0.10.8-xous#161da48eb94ba61108634b240a1f30f185779a37"
+source = "git+https://github.com/betrusted-io/hashes.git?branch=sha2-v0.10.8-xous#58bcfc38f611872a6f3bf0a937dead3a66534cef"
 dependencies = [
  "cfg-if",
  "cpufeatures 0.2.17",
@@ -6221,11 +6287,11 @@ dependencies = [
  "rand 0.8.5",
  "rkyv 0.8.8",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68 (registry+https://github.com/rust-lang/crates.io-index)",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-api-susres 0.9.69 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -6358,12 +6424,12 @@ dependencies = [
  "ux-api",
  "webpki-roots",
  "x25519-dalek",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -6412,6 +6478,12 @@ name = "simd-adler32"
 version = "0.3.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d66dc143e6b11c1eddc06d5c423cfc97062865baf299914ab64caa38182078fe"
+
+[[package]]
+name = "simdutf8"
+version = "0.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
 name = "simple-fatfs"
@@ -6507,7 +6579,7 @@ name = "spawn"
 version = "0.1.0"
 dependencies = [
  "log",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
 ]
 
@@ -6533,7 +6605,6 @@ dependencies = [
 name = "spinor"
 version = "0.1.0"
 dependencies = [
- "com",
  "lazy_static",
  "llio",
  "log",
@@ -6544,12 +6615,12 @@ dependencies = [
  "rkyv 0.8.8",
  "trng",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -6619,7 +6690,6 @@ dependencies = [
  "codec",
  "com",
  "com_rs 0.1.0 (git+https://github.com/betrusted-io/com_rs?rev=891bdd3ca8e41f81510d112483e178aea3e3a921)",
- "content-plugin-api",
  "crossbeam",
  "digest 0.10.7",
  "dns",
@@ -6644,12 +6714,12 @@ dependencies = [
  "userprefs",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-semver",
 ]
 
@@ -6715,11 +6785,11 @@ version = "0.1.0"
 dependencies = [
  "arbitrary-int",
  "log",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -6728,11 +6798,11 @@ version = "0.1.0"
 dependencies = [
  "arbitrary-int",
  "log",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -6811,7 +6881,7 @@ dependencies = [
 name = "test-spawn"
 version = "0.1.0"
 dependencies = [
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -6823,11 +6893,11 @@ dependencies = [
  "num-traits",
  "rkyv 0.8.8",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-api-susres 0.9.69",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-swapper",
 ]
 
@@ -6890,10 +6960,10 @@ name = "ticktimer-test-client"
 version = "0.1.0"
 dependencies = [
  "log",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
 ]
 
 [[package]]
@@ -6981,11 +7051,11 @@ dependencies = [
  "ureq",
  "webpki-roots",
  "x509-parser",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -7115,10 +7185,10 @@ dependencies = [
  "num-traits",
  "usb-device-xous",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -7135,12 +7205,11 @@ dependencies = [
  "rand_core 0.6.4",
  "rkyv 0.8.8",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
- "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-api-susres 0.9.69",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -7153,11 +7222,11 @@ dependencies = [
  "num-traits",
  "rkyv 0.8.8",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-tts-backend",
 ]
 
@@ -7306,12 +7375,11 @@ dependencies = [
  "usb-device",
  "usbd-serial 0.1.1 (git+https://github.com/betrusted-io/usbd-serial.git?branch=v0.1.1-betrusted)",
  "utralib 0.1.27",
- "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-riscv",
  "xous-usb-hid",
 ]
@@ -7354,12 +7422,12 @@ dependencies = [
  "usbd_scsi 0.1.1",
  "utralib 0.1.27",
  "vcell",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-semver",
  "xous-usb-hid",
 ]
@@ -7379,10 +7447,10 @@ dependencies = [
  "usb-device",
  "utralib 0.1.27",
  "vcell",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
  "xous-usb-hid",
 ]
@@ -7419,7 +7487,7 @@ dependencies = [
  "typenum",
  "usb-device",
  "usbd_mass_storage 0.1.0",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-ticktimer",
 ]
 
@@ -7493,7 +7561,7 @@ dependencies = [
  "usb-device",
  "usbd_bulk_only_transport 0.1.0",
  "usbd_mass_storage 0.1.0",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-ticktimer",
 ]
 
@@ -7551,9 +7619,9 @@ dependencies = [
  "qrcode",
  "rkyv 0.8.8",
  "sha2 0.10.8",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-names",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "zeroize",
 ]
 
@@ -7574,7 +7642,6 @@ dependencies = [
  "cbor",
  "chrono",
  "com_rs 0.1.0 (git+https://github.com/betrusted-io/com_rs?rev=891bdd3ca8e41f81510d112483e178aea3e3a921)",
- "content-plugin-api",
  "ctap-crypto",
  "digest 0.9.0",
  "ed25519-compact",
@@ -7608,12 +7675,12 @@ dependencies = [
  "userprefs",
  "utralib 0.1.27",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-usb-hid",
 ]
 
@@ -7659,11 +7726,11 @@ dependencies = [
  "usb-bao1x",
  "userprefs",
  "ux-api",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-usb-hid",
 ]
 
@@ -8235,7 +8302,7 @@ checksum = "0fcb9cbac069e033553e8bb871be2fbdffcab578eb25bd0f7c508cedc6dcd75a"
 
 [[package]]
 name = "xous"
-version = "0.9.70"
+version = "0.9.71"
 dependencies = [
  "compiler_builtins",
  "lazy_static",
@@ -8244,87 +8311,87 @@ dependencies = [
 
 [[package]]
 name = "xous"
-version = "0.9.70"
+version = "0.9.71"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8076e0a642623e94fcfa795dc1e5409715a6f9f842b019c5afffc87efe8d76f8"
+checksum = "673f8f1b380ca7f3efe808b87cb48c4dac72aed03d235337d5593ddc0d00ff93"
 dependencies = [
  "lazy_static",
 ]
 
 [[package]]
 name = "xous-api-log"
-version = "0.1.69"
+version = "0.1.71"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc00f06eb68245d2f277a9f0a5d29ff9d7cc3d5b88a62d85e1f094a79aa7ee95"
+checksum = "b8ea2fc27dd291ef9565a61d5bf798fc850df6b1e3babdbd3bb1f35cef3fe880"
 dependencies = [
  "log",
  "num-derive 0.4.2",
  "num-traits",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
 name = "xous-api-names"
-version = "0.9.71"
+version = "0.9.73"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "998a4eb5abd7defef5b4a5a701ff1009787cd9184c1a6e73100f99aa53390152"
+checksum = "04fffe84168fa59c5731197fb6305cfb3a4ced2587a9892abb446df008170a17"
 dependencies = [
  "log",
  "num-derive 0.4.2",
  "num-traits",
  "rkyv 0.8.8",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
 name = "xous-api-susres"
-version = "0.9.68"
+version = "0.9.69"
 dependencies = [
  "log",
  "num-derive 0.4.2",
  "num-traits",
  "rkyv 0.8.8",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
 name = "xous-api-susres"
-version = "0.9.68"
+version = "0.9.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "116c252eaaee82617af35497abaa479dc67e65e7d1c503fbb3b6507dfccc51b0"
+checksum = "75320b70ff0b54819167e43611b8ccf8b626cdd768be216fd002673ed9968eef"
 dependencies = [
  "log",
  "num-derive 0.4.2",
  "num-traits",
  "rkyv 0.8.8",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
 name = "xous-api-ticktimer"
-version = "0.9.70"
+version = "0.9.72"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e9a00a93c3c38caf7f99e73828544027fa0483d0f6ee487b9a1a7b3ee885039d"
+checksum = "6346f4fd2110c1418a030e12aa3846d9f47c3304db7b74d75c526902696cd68a"
 dependencies = [
  "log",
  "num-derive 0.4.2",
  "num-traits",
  "rkyv 0.8.8",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-semver",
 ]
 
@@ -8335,7 +8402,7 @@ dependencies = [
  "defmt",
  "log",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -8345,7 +8412,7 @@ dependencies = [
  "defmt",
  "log",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -8356,27 +8423,27 @@ checksum = "47c88158f43d35c03454af8eba9d6f85ad140a71c150512cdbe68bf54bd8dc34"
 dependencies = [
  "bitflags 1.3.2",
  "rkyv 0.4.3",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
 name = "xous-ipc"
-version = "0.10.10"
+version = "0.10.12"
 dependencies = [
  "bitflags 1.3.2",
  "rkyv 0.8.8",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
 name = "xous-ipc"
-version = "0.10.10"
+version = "0.10.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "77dea39ef1a9a4bbfce9a07ab0321915c4e8af31f01f09e7520d5f4ac8224130"
+checksum = "fa08c6223edcf2e90abc5789691ca4b9e649add7416ccd3ff4f7944112b9f444"
 dependencies = [
  "bitflags 1.3.2",
  "rkyv 0.8.8",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -8398,7 +8465,7 @@ dependencies = [
  "rand_chacha 0.3.1",
  "stats_alloc",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-riscv",
 ]
 
@@ -8412,9 +8479,9 @@ dependencies = [
  "num-traits",
  "rkyv 0.8.8",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -8426,10 +8493,10 @@ dependencies = [
  "num-traits",
  "rkyv 0.8.8",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -8442,7 +8509,7 @@ dependencies = [
  "pio",
  "pio-proc",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -8472,11 +8539,11 @@ dependencies = [
  "precursor-hal",
  "rkyv 0.8.8",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-api-susres 0.9.69",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -8493,10 +8560,10 @@ dependencies = [
  "num-traits",
  "precursor-hal",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -8511,12 +8578,12 @@ dependencies = [
  "rand_chacha 0.3.1",
  "rkyv 0.8.8",
  "utralib 0.1.27",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
  "xous-api-names",
- "xous-api-susres 0.9.68",
+ "xous-api-susres 0.9.69",
  "xous-api-ticktimer",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-semver",
 ]
 
@@ -8559,9 +8626,9 @@ dependencies = [
  "num-derive 0.3.3",
  "num-traits",
  "rkyv 0.8.8",
- "xous 0.9.70 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-names",
- "xous-ipc 0.10.10 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]

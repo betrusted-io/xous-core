@@ -483,13 +483,13 @@ impl SystemServices {
                 continue;
             }
             #[cfg(feature = "swap")]
-            if idx == xous_kernel::SWAPPER_PID as usize {
+            if idx + 1 == xous_kernel::SWAPPER_PID as usize {
                 // don't allow re-allocation of the swapper PID. It has special privileges, if it crashes,
                 // it shall remain empty forever.
                 continue;
             }
             #[cfg(feature = "bao1x")]
-            if idx == 3 {
+            if idx + 1 == 3 {
                 // don't allow re-allocation of PID 3 on all Baochip-1x targets. This is because PID 3 is the
                 // very special keystore process, which has elevated privileges in hardware to
                 // access secret data slots. This seals off an attack where an adversary crashes PID 3 and
@@ -1906,7 +1906,10 @@ impl SystemServices {
 
     /// Destroy the provided server ID and disconnect any processes that are
     /// connected.
-    pub fn destroy_server(&mut self, pid: PID, sid: SID) -> Result<(), xous_kernel::Error> {
+    ///
+    /// Safety: it is the caller's responsibility to make sure there are no blocking
+    /// messages or lent pages pending
+    pub unsafe fn destroy_server(&mut self, pid: PID, sid: SID) -> Result<(), xous_kernel::Error> {
         let mut idx_to_destroy = None;
         // Look through the server list for a server that matches this SID
         for (idx, entry) in self.servers.iter().enumerate() {

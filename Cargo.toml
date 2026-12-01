@@ -85,6 +85,8 @@ members = [
   "services/libstd-test",
   "services/pddb-fs-tests",
   "services/net-tests",
+  "services/ipc-echo",
+  "services/ipc-tests",
   "services/ffi-test",
   "services/tts",
   "services/cram-console",
@@ -138,6 +140,7 @@ members = [
   "services/swaptest2",
   "apps-dabao/bio-stream",
   "bao1x-boot/slh-dsa-bao1x",
+  "primordial",
 ]
 resolver = "2"
 

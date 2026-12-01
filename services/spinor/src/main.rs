@@ -233,6 +233,7 @@ mod implementation {
         }
 
         spinor.cur_op = None;
+        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
         SPINOR_RESULT.store(result, Ordering::SeqCst);
         spinor.softirq.wfo(utra::spinor_soft_int::EV_PENDING_SPINOR_INT, 1);
         SPINOR_RUNNING.store(false, Ordering::SeqCst);
@@ -519,6 +520,7 @@ mod implementation {
         /// we name it with _blocking suffix to remind ourselves that this op should full-block Xous, no
         /// exceptions, until the flash op is done.
         fn call_spinor_context_blocking(&mut self) -> u32 {
+            // log::info!("into: {:?}", self.cur_op);
             if self.cur_op.is_none() {
                 log::error!("called with no spinor op set. This is an internal error...panicing!");
                 panic!("called with no spinor op set.");
@@ -708,7 +710,8 @@ mod implementation {
             }
             for block in (be.start..be.start + be.len).step_by(SPINOR_BULK_ERASE_SIZE as usize) {
                 self.cur_op = Some(FlashOp::EraseBlock(block));
-                log::trace!("bulk erase: {:x?}", block);
+                core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
+                log::info!("bulk erase: {:x?} / {:?}", block, self.cur_op);
                 let erase_result = self.call_spinor_context_blocking();
                 if erase_result & 0x40 != 0 {
                     log::error!(
@@ -816,7 +819,10 @@ fn susres_thread(sid0: usize, sid1: usize, sid2: usize, sid3: usize) {
         }
     }
     xns.unregister_server(susres_sid).unwrap();
-    xous::destroy_server(susres_sid).unwrap();
+    // safety: server must have no pending blocking messages or lent pages
+    unsafe {
+        xous::destroy_server(susres_sid).unwrap();
+    }
 }
 
 fn main() -> ! {
@@ -866,7 +872,9 @@ fn main() -> ! {
 
     loop {
         let mut msg = xous::receive_message(spinor_sid).unwrap();
-        match FromPrimitive::from_usize(msg.body.id()) {
+        let op = FromPrimitive::from_usize(msg.body.id());
+        log::debug!("{:?}", op);
+        match op {
             Some(Opcode::SuspendInner) => msg_blocking_scalar_unpack!(msg, _, _, _, _, {
                 spinor.suspend();
                 xous::return_scalar(msg.sender, 1).unwrap();
@@ -1072,24 +1080,7 @@ fn main() -> ! {
             }
             None => {
                 log::error!("couldn't convert opcode");
-                break;
             }
         }
     }
-    // clean up our program
-    log::trace!("main loop exit, destroying servers");
-    let quitconn = xous::connect(susres_mgr_sid).unwrap();
-    xous::send_message(
-        quitconn,
-        xous::Message::new_scalar(api::SusResOps::Quit.to_usize().unwrap(), 0, 0, 0, 0),
-    )
-    .unwrap();
-    unsafe {
-        xous::disconnect(quitconn).unwrap();
-    }
-
-    xns.unregister_server(spinor_sid).unwrap();
-    xous::destroy_server(spinor_sid).unwrap();
-    log::trace!("quitting");
-    xous::terminate_process(0)
 }
