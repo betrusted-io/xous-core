@@ -71,6 +71,24 @@ pub enum Opcode {
     /// Interrupt-context USB stack messages
     IrqFidoRx = 768,
     IrqSerialRx = 769,
+    #[cfg(all(feature = "ccid-openpgp", target_os = "xous"))]
+    /// CCID transport (raw PC_to_RDR frame queued for external handler)
+    IrqCcidRx = 770,
+    // IrqProvSerialRx (771) removed: Persona A CCID images do not allocate a USB provisioning CDC.
+    #[cfg(all(feature = "ccid-openpgp", target_os = "xous"))]
+    /// CCID: block until a frame is available (mirrors U2F deferred pattern)
+    CcidRxDeferred = 640,
+    #[cfg(all(feature = "ccid-openpgp", target_os = "xous"))]
+    CcidRxTimeout = 641,
+    #[cfg(all(feature = "ccid-openpgp", target_os = "xous"))]
+    /// CCID: enqueue raw RDR_to_PC bytes built by external handler
+    CcidTx = 642,
+    #[cfg(all(feature = "ccid-openpgp", target_os = "xous"))]
+    /// Periodic bulk-OUT re-arm while Configured (main context, not IRQ)
+    CcidPrimeBulkOut = 643,
+    #[cfg(all(feature = "irq-pending-trace", target_os = "xous"))]
+    /// Return irq-pending-trace counters: (enable_cleared_nonempty, disable_with_pending, last_pending)
+    IrqPendingTraceStats = 644,
 
     #[cfg(feature = "mass-storage")]
     SetBlockDevice = 1024,
@@ -125,6 +143,25 @@ pub struct U2fMsgIpc {
     pub code: U2fCode,
     /// Specifies an optional timeout
     pub timeout_ms: Option<u64>,
+}
+
+#[cfg(all(feature = "ccid-openpgp", target_os = "xous"))]
+#[derive(Debug, rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Clone)]
+pub struct CcidMsgIpc {
+    pub data: Vec<u8>,
+    pub code: CcidCode,
+}
+
+#[cfg(all(feature = "ccid-openpgp", target_os = "xous"))]
+#[derive(Debug, rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Copy, Clone, Eq, PartialEq)]
+pub enum CcidCode {
+    Tx,
+    TxAck,
+    RxWait,
+    RxAck,
+    RxTimeout,
+    Hangup,
+    Denied,
 }
 
 #[derive(Debug, rkyv::Archive, rkyv::Serialize, rkyv::Deserialize, Copy, Clone, Eq, PartialEq)]
@@ -245,5 +282,38 @@ impl TryFrom<usize> for LogLevel {
             4 => Ok(LogLevel::Err),
             _ => Err("Invalid LogLevel"),
         }
+    }
+}
+
+/// Whether a `CcidTx` sender may transmit (#875; same ownership rule as `U2fTx`).
+///
+/// `owner_pid` is the deferred-handler PID once claimed (`None` = first claim allowed).
+/// Returns false when a non-owner tries to TX (caller should respond `CcidCode::Denied`).
+pub fn ccid_tx_sender_allowed(owner_pid: Option<u8>, sender_pid: Option<u8>) -> bool {
+    match owner_pid {
+        None => true,
+        Some(owner) => sender_pid == Some(owner),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ccid_tx_sender_allowed;
+
+    #[test]
+    fn ccid_tx_first_sender_may_claim() {
+        assert!(ccid_tx_sender_allowed(None, Some(7)));
+        assert!(ccid_tx_sender_allowed(None, None));
+    }
+
+    #[test]
+    fn ccid_tx_owner_allowed() {
+        assert!(ccid_tx_sender_allowed(Some(7), Some(7)));
+    }
+
+    #[test]
+    fn ccid_tx_non_owner_denied() {
+        assert!(!ccid_tx_sender_allowed(Some(7), Some(9)));
+        assert!(!ccid_tx_sender_allowed(Some(7), None));
     }
 }
