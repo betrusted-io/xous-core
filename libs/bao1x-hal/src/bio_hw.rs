@@ -8,6 +8,19 @@ use utralib::{utra::bio_bdma::*, *};
 #[cfg(not(feature = "std"))]
 use crate::iox::Iox;
 
+/// Pack a 1–4 byte instruction chunk into a little-endian IMEM word.
+///
+/// Missing high bytes are zero-filled. This matches ``u32::from_le_bytes`` on a
+/// padded array; the previous ragged path shifted by bit count
+/// ``(4 - len + j)`` instead of byte lanes ``8 * j``, which corrupted any
+/// image whose length was not a multiple of 4 (see issue #1019).
+fn imem_word_from_bytes(chunk: &[u8]) -> u32 {
+    debug_assert!(!chunk.is_empty() && chunk.len() <= 4);
+    let mut bytes = [0u8; 4];
+    bytes[..chunk.len()].copy_from_slice(chunk);
+    u32::from_le_bytes(bytes)
+}
+
 pub struct BioSharedState {
     #[cfg(not(feature = "std"))]
     pub bio: CSR<u32>,
@@ -248,17 +261,7 @@ impl BioSharedState {
             0
         };
         for (i, chunk) in prog.0.chunks(4).enumerate() {
-            if chunk.len() == 4 {
-                let word: u32 = u32::from_le_bytes(chunk.try_into().unwrap());
-                self.imem_slice[core as usize][i + offset] = word;
-            } else {
-                // copy the last word as a "ragged word"
-                let mut ragged_word = 0;
-                for (j, &b) in chunk.iter().enumerate() {
-                    ragged_word |= (b as u32) << (4 - chunk.len() + j);
-                }
-                self.imem_slice[core as usize][i + offset] = ragged_word;
-            }
+            self.imem_slice[core as usize][i + offset] = imem_word_from_bytes(chunk);
         }
         match self.verify_code(&prog.0, offset * size_of::<u32>(), core) {
             Err(BioError::CodeCheck(offset)) => {
@@ -271,22 +274,11 @@ impl BioSharedState {
     pub fn verify_code(&mut self, prog: &[u8], offset_bytes: usize, core: BioCore) -> Result<(), BioError> {
         let offset = offset_bytes / core::mem::size_of::<u32>();
         for (i, chunk) in prog.chunks(4).enumerate() {
-            if chunk.len() == 4 {
-                let word: u32 = u32::from_le_bytes(chunk.try_into().unwrap());
-                let rbk = self.imem_slice[core as usize][i + offset];
-                if rbk != word {
-                    // print!("{:?} expected {:x} got {:x} at {}\r", core, word, rbk, i + offset);
-                    return Err(BioError::CodeCheck(i + offset));
-                }
-            } else {
-                // copy the last word as a "ragged word"
-                let mut ragged_word = 0;
-                for (j, &b) in chunk.iter().enumerate() {
-                    ragged_word |= (b as u32) << (4 - chunk.len() + j);
-                }
-                if self.imem_slice[core as usize][i + offset] != ragged_word {
-                    return Err(BioError::CodeCheck(i + offset));
-                };
+            let word = imem_word_from_bytes(chunk);
+            let rbk = self.imem_slice[core as usize][i + offset];
+            if rbk != word {
+                // print!("{:?} expected {:x} got {:x} at {}\r", core, word, rbk, i + offset);
+                return Err(BioError::CodeCheck(i + offset));
             }
         }
         Ok(())
