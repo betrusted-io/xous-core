@@ -116,17 +116,10 @@ impl BioSharedState {
     pub fn load_code(&mut self, prog: &[u8], offset_bytes: usize) {
         let offset = offset_bytes / core::mem::size_of::<u32>();
         for (i, chunk) in prog.chunks(4).enumerate() {
-            if chunk.len() == 4 {
-                let word: u32 = u32::from_le_bytes(chunk.try_into().unwrap());
-                self.imem_slice[i + offset] = word;
-            } else {
-                // copy the last word as a "ragged word"
-                let mut ragged_word = 0;
-                for (j, &b) in chunk.iter().enumerate() {
-                    ragged_word |= (b as u32) << (4 - chunk.len() + j);
-                }
-                self.imem_slice[i + offset] = ragged_word;
-            }
+            // Zero-pad ragged tails into little-endian byte lanes (see #1019).
+            let mut bytes = [0u8; 4];
+            bytes[..chunk.len()].copy_from_slice(chunk);
+            self.imem_slice[i + offset] = u32::from_le_bytes(bytes);
         }
     }
 }
