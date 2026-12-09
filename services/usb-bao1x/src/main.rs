@@ -33,7 +33,8 @@ enum SerialListenMode {
 
 fn main() -> ! {
     #[cfg(target_os = "xous")]
-    main_hw();
+    // expand stack size due to larger reserve for application buffers
+    std::thread::Builder::new().stack_size(256 * 1024).spawn(main_hw).unwrap().join().unwrap();
     #[cfg(not(target_os = "xous"))]
     main_hosted::main_hosted();
 }
