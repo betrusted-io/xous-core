@@ -27,6 +27,8 @@ use crate::api::Opcode;
 
 /// Maximum packet size for serial - tied to the speed of the port (HS)
 pub const SERIAL_MAX_PACKET_SIZE: usize = 512;
+/// Room for serial data the main loop has not taken yet.
+pub const SERIAL_RX_QUEUE_LEN: usize = 16 * SERIAL_MAX_PACKET_SIZE;
 
 #[repr(align(32))]
 pub struct Bao1xUsb<'a> {
@@ -49,9 +51,12 @@ pub struct Bao1xUsb<'a> {
     // storage for hid_packets to expatriate from the interrupt handler
     pub hid_packet: VecDeque<[u8; 64]>,
     pub serial_port: SerialPort<'a, CorigineWrapper, [u8; 1024], [u8; 1024]>,
-    // holds one HS packet - must be statically allocated in IRQ handler. Valid length is
-    // passed as part of the interrupt recovery message.
-    pub serial_rx: [u8; SERIAL_MAX_PACKET_SIZE],
+    // Received serial data waiting for the main loop. Must be statically allocated, because
+    // the IRQ handler appends to it. A packet that arrives before the main loop has taken the
+    // previous one is appended, not written over it.
+    pub serial_rx: [u8; SERIAL_RX_QUEUE_LEN],
+    // number of valid bytes in `serial_rx`
+    pub serial_rx_len: usize,
     // an error reporter for the double lock condition, which we need to figure out how to handle still.
     // used for debugging, the idea is to query this in userspace to try and pick up the double-lock problem
     // from the interrupt handler.
@@ -120,7 +125,8 @@ impl<'a> Bao1xUsb<'a> {
             irq_req: None,
             hid_packet: VecDeque::with_capacity(4),
             serial_port,
-            serial_rx: [0u8; SERIAL_MAX_PACKET_SIZE],
+            serial_rx: [0u8; SERIAL_RX_QUEUE_LEN],
+            serial_rx_len: 0,
             double_lock: AtomicBool::new(false),
             led_state: KeyboardLedsReport::default(),
             irq_serviced: AtomicBool::new(false),
@@ -208,6 +214,34 @@ impl<'a> Bao1xUsb<'a> {
     /// Pending interrupt events are not cleared here. An event raised while
     /// the interrupt is masked remains pending and is processed after the
     /// previous interrupt-enable state is restored.
+    /// Moves the serial data received so far into `out`, without allowing the USB
+    /// interrupt handler to append to the queue at the same time. If the queue had
+    /// filled up, also reads what usbd-serial held back.
+    pub fn serial_take_rx_irq_safe(&mut self, out: &mut Vec<u8>) {
+        let previous_enable = self.irq_csr.r(utra::irqarray1::EV_ENABLE);
+
+        self.irq_csr.wo(utra::irqarray1::EV_ENABLE, previous_enable & !CORIGINE_IRQ_MASK);
+
+        compiler_fence(Ordering::SeqCst);
+
+        loop {
+            let was_full = self.serial_rx_len == self.serial_rx.len();
+            out.extend_from_slice(&self.serial_rx[..self.serial_rx_len]);
+            self.serial_rx_len = 0;
+            if !was_full {
+                break;
+            }
+            match self.serial_port.read(&mut self.serial_rx) {
+                Ok(count) if count > 0 => self.serial_rx_len = count,
+                _ => break,
+            }
+        }
+
+        compiler_fence(Ordering::SeqCst);
+
+        self.irq_csr.wo(utra::irqarray1::EV_ENABLE, previous_enable);
+    }
+
     pub fn serial_write_irq_safe(&mut self, data: &[u8]) -> usb_device::Result<usize> {
         // IRQARRAY1 is currently dedicated to the Corigine USB implementation,
         // so this code assumes there are no concurrent writers to EV_ENABLE.
@@ -330,12 +364,18 @@ pub(crate) fn composite_handler(_irq_no: usize, arg: *mut usize) {
                 let class = usb.class.borrow_mut();
                 let serial = usb.serial_port.borrow_mut();
                 if device.poll(&mut [class, serial as &mut dyn UsbClass<_>]) {
-                    if let Ok(count) = serial.read(&mut usb.serial_rx) {
-                        xous::try_send_message(
-                            usb.conn,
-                            Message::new_scalar(Opcode::IrqSerialRx.to_usize().unwrap(), count, 0, 0, 0),
-                        )
-                        .ok();
+                    // When the queue is full the data stays in usbd-serial, which stops accepting
+                    // packets from the host until it is read.
+                    let free = &mut usb.serial_rx[usb.serial_rx_len..];
+                    if !free.is_empty() {
+                        if let Ok(count) = serial.read(free) {
+                            usb.serial_rx_len += count;
+                            xous::try_send_message(
+                                usb.conn,
+                                Message::new_scalar(Opcode::IrqSerialRx.to_usize().unwrap(), count, 0, 0, 0),
+                            )
+                            .ok();
+                        }
                     }
                     match class.device::<NKROBootKeyboard<_>, _>().read_report() {
                         Ok(l) => {
