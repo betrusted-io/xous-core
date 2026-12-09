@@ -2613,6 +2613,10 @@ impl UsbBus for CorigineWrapper {
                 buf.len(),
                 &buf[..8.min(buf.len())]
             );
+            // The caller may already have masked the USB interrupt to keep the handler away
+            // from state it is in the middle of changing. Put back what was there, rather than
+            // turning the interrupt on.
+            let previous_enable = self.irq_csr.r(utralib::utra::irqarray1::EV_ENABLE);
             self.disable_interrupts();
             let addr = match self.core().get_app_buf_ptr(ep_addr.index() as u8, CRG_IN) {
                 Some(addr) => addr,
@@ -2622,7 +2626,7 @@ impl UsbBus for CorigineWrapper {
 
                     // `disable_interrupts()` was called above, so every return
                     // path after that point must restore the USB interrupts.
-                    self.enable_interrupts();
+                    self.irq_csr.wo(utralib::utra::irqarray1::EV_ENABLE, previous_enable);
                     return Err(UsbError::WouldBlock);
                 }
             };
@@ -2658,7 +2662,7 @@ impl UsbBus for CorigineWrapper {
             }
             #[cfg(feature = "verbose-debug")]
             crate::println!("ep{} initiated {}", ep_addr.index(), buf.len());
-            self.enable_interrupts();
+            self.irq_csr.wo(utralib::utra::irqarray1::EV_ENABLE, previous_enable);
             Ok(buf.len())
         }
     }
