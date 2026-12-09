@@ -686,6 +686,21 @@ pub(crate) fn main_hw() -> ! {
             Opcode::SerialHookBinary => {
                 serial_listen_mode = SerialListenMode::BinaryListener;
                 serial_listener = msg_opt.take();
+                // Data that arrived while nobody was listening is handed over now. Otherwise it
+                // would wait until more data arrives.
+                if !serial_buf.is_empty() {
+                    if let Some(mut rx_msg) = serial_listener.take() {
+                        let mut response = unsafe {
+                            Buffer::from_memory_message_mut(rx_msg.body.memory_message_mut().unwrap())
+                        };
+                        let mut buf = response.to_original::<UsbSerialBinary, _>().unwrap();
+                        let n = serial_buf.len().min(SERIAL_BINARY_BUFLEN);
+                        let at_most_one_page: Vec<u8> = serial_buf.drain(..n).collect();
+                        buf.d.extend_from_slice(&at_most_one_page);
+                        response.replace(buf).unwrap();
+                        // the rx_msg will drop and respond to the listener
+                    }
+                }
             }
             Opcode::SerialHookConsole => msg_scalar_unpack!(msg, _, _, _, _, {
                 let log_conn = xous::connect(xous::SID::from_bytes(b"xous-log-server ").unwrap()).unwrap();
