@@ -13,6 +13,9 @@ Usage:
 Errata covered:
   BUG 1 ("phantom rs1"): For lui/auipc/jal, bits [19:15] of the instruction
     encoding are not gated. If that field = 16-19, a spurious FIFO read occurs.
+    For lui/auipc the same field also acts at 20 (halt until the next quantum)
+    and at 30 (wait for an event while the event mask is not 0); these are
+    reported as phantom-rs1-quantum and phantom-rs1-event.
   BUG 2 ("phantom rs2"): For non-R/S/B-type instructions, bits [24:20] = 20
     triggers a spurious quantum signal.
 
@@ -37,6 +40,11 @@ ERRATA_STACK_OFFSET = -4  # bits[4:0] = 0b11100, safe (not 20)
 
 # Bug 1: register numbers that trigger phantom rs1 reads
 BUG1_BAD_REGS = {16, 17, 18, 19}
+
+# Bits [19:15] of LUI/AUIPC also act when they equal 20 (halt until the
+# next quantum) or 30 (wait for an event while the event mask is not 0).
+# The mask is not known here, so 30 is always patched.
+U_TYPE_BAD_RS1 = BUG1_BAD_REGS | {20, 30}
 
 # Register ABI name mapping (for display/normalization)
 ABI_TO_X = {
@@ -124,7 +132,21 @@ def _is_label_ref(s):
 def _u_type_phantom_rs1(imm20):
     """U-type (lui/auipc): instruction bits [19:15] = imm[7:3]."""
     field = (imm20 >> 3) & 0x1F
-    return field in BUG1_BAD_REGS
+    return field in U_TYPE_BAD_RS1
+
+
+def _u_type_bug_desc(imm20, has_rs1, has_bug2):
+    """Description of a lui/auipc finding. Fields 20 and 30 in bits
+    [19:15] are not part of BUG 1 and get their own name."""
+    field = (imm20 >> 3) & 0x1F
+    bugs = []
+    if has_rs1:
+        bugs.append("B1:phantom-rs1" if field in BUG1_BAD_REGS else
+                    "phantom-rs1-quantum" if field == 20 else
+                    "phantom-rs1-event")
+    if has_bug2:
+        bugs.append("B2:bits24:20=20")
+    return "+".join(bugs)
 
 
 def _u_type_phantom_rs2(imm20):
@@ -259,12 +281,7 @@ def _check_lui(mnemonic, operands, original_instr):
     if not has_bug1 and not has_bug2:
         return None
 
-    bugs = []
-    if has_bug1:
-        bugs.append("B1:phantom-rs1")
-    if has_bug2:
-        bugs.append("B2:bits24:20=20")
-    bug_desc = "+".join(bugs)
+    bug_desc = _u_type_bug_desc(imm20, has_bug1, has_bug2)
 
     safe_imm20 = imm20
     if has_bug1:
@@ -307,12 +324,7 @@ def _check_auipc(mnemonic, operands, original_instr):
     if not has_bug1 and not has_bug2:
         return None
 
-    bugs = []
-    if has_bug1:
-        bugs.append("B1:phantom-rs1")
-    if has_bug2:
-        bugs.append("B2:bits24:20=20")
-    bug_desc = "+".join(bugs)
+    bug_desc = _u_type_bug_desc(imm20, has_bug1, has_bug2)
 
     safe_imm20 = imm20
     if has_bug1:

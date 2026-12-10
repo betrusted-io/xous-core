@@ -155,6 +155,13 @@ field at instruction bits [24:20] should be gated off but isn't.
 When that field equals 20 (0b10100), a spurious `quantum` signal
 triggers, which can affect the instruction fetch pipeline.
 
+The same [19:15] field of lui/auipc also acts when it equals 20
+(halt until the next quantum) or 30 (wait for an event while the
+event mask is not 0). Both scripts patch these too and name them
+`phantom-rs1-quantum` and `phantom-rs1-event`. Example:
+`lui a1, 0xff0` (0x00FF0000, a mask of pins 16-23) has 30 in that
+field.
+
 For coders compiling from C, these erratum are transparently
 patched by the `clang2rustasm.py` script. Thus these erratum
 are primarily a challenge to coders hand-writing in assembly.
