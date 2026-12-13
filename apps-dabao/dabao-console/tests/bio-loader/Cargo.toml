@@ -1,0 +1,16 @@
+# Compile the distributed Xous command with its wire codecs and a host-side keystore.
+[package]
+name = "dabao-bio-loader-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[test]]
+name = "console_reload"
+path = "console_reload.rs"
+
+[dev-dependencies]
+base64 = { version = "0.22.1", default-features = false, features = ["alloc"] }
+crc32fast = "1.5.0"
+
+[workspace]
