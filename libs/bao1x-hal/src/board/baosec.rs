@@ -55,6 +55,11 @@ pub const CAM_IFRAM_LEN_PAGES: usize = 30;
 pub const CAM_IFRAM_ADDR: usize =
     utralib::HW_IFRAM1_MEM + utralib::HW_IFRAM1_MEM_LEN - CAM_IFRAM_LEN_PAGES * 4096;
 
+#[cfg(not(feature = "oem-baosec-lite"))]
+pub const CAM_RESET_PINS: (IoxPort, u8) = (IoxPort::PA, 5);
+#[cfg(feature = "oem-baosec-lite")]
+pub const CAM_RESET_PINS: (IoxPort, u8) = (IoxPort::PA, 6);
+
 // MANUALLY SYNCED TO ALLOCATIONS ABOVE
 // inclusive numbering - we allocate pages from the top-down, so the last number should generally be 31
 pub const IFRAM0_RESERVED_PAGE_RANGE: [usize; 2] = [31 - 9 - CRG_IFRAM_PAGES, 31];
@@ -224,6 +229,17 @@ pub fn get_i2c_channel() -> I2cChannel { I2C_CHANNEL }
 /// returns the power-down port and pin number
 pub fn setup_camera_pins<T: IoSetup + IoGpio>(iox: &T) -> (IoxPort, u8) {
     #[cfg(not(feature = "oem-baosec-lite"))]
+    iox.setup_pin(
+        CAM_RESET_PINS.0,
+        CAM_RESET_PINS.1,
+        Some(IoxDir::Output),
+        Some(IoxFunction::Gpio),
+        None,
+        None,
+        Some(IoxEnable::Enable),
+        Some(IoxDriveStrength::Drive2mA),
+    );
+    #[cfg(not(feature = "oem-baosec-lite"))]
     let pwdn = (IoxPort::PC, 14);
     #[cfg(feature = "oem-baosec-lite")]
     let pwdn = (IoxPort::PA, 5);
@@ -291,9 +307,9 @@ pub fn assert_periph_reset(iox: &dyn IoGpio, assert: bool) {
     {
         let (port, pin) = (IoxPort::PC, 6);
         if assert {
-            iox.set_gpio_pin_value(port, pin, IoxValue::Low);
-        } else {
             iox.set_gpio_pin_value(port, pin, IoxValue::High);
+        } else {
+            iox.set_gpio_pin_value(port, pin, IoxValue::Low);
         }
     }
     #[cfg(feature = "oem-baosec-lite")]
@@ -304,6 +320,15 @@ pub fn assert_periph_reset(iox: &dyn IoGpio, assert: bool) {
         } else {
             iox.set_gpio_pin_value(port, pin, IoxValue::Low);
         }
+    }
+}
+
+#[cfg(not(feature = "oem-baosec-lite"))]
+pub fn assert_cam_reset(iox: &dyn IoGpio, assert: bool) {
+    if assert {
+        iox.set_gpio_pin_value(CAM_RESET_PINS.0, CAM_RESET_PINS.1, IoxValue::High);
+    } else {
+        iox.set_gpio_pin_value(CAM_RESET_PINS.0, CAM_RESET_PINS.1, IoxValue::Low);
     }
 }
 

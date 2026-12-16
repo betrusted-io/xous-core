@@ -35,6 +35,7 @@ use bao1x_emu::{
 //   - For GC0308 drivers, look in code/esp32-camera for sample code/constants
 #[cfg(feature = "board-baosec")]
 use bao1x_hal::{
+    board::CAM_RESET_PINS,
     gc2145::Gc2145,
     i2c::I2c,
     sh1107::{MainThreadToken, Mono, Oled128x128, claim_main_thread},
@@ -231,6 +232,10 @@ pub fn wrapped_main(main_thread_token: MainThreadToken) -> ! {
 
     let mut display = Oled128x128::new(main_thread_token, bao1x_api::PERCLK, &iox, &udma_global);
     retry_display_op(&udma_global, &mut display, |d| d.init()).unwrap();
+    // safety: this follows init()
+    unsafe {
+        display.powerup();
+    }
     display.clear();
     retry_display_op(&udma_global, &mut display, |d| d.draw()).unwrap();
 
@@ -273,7 +278,7 @@ pub fn wrapped_main(main_thread_token: MainThreadToken) -> ! {
     udma_global.udma_clock_config(PeriphId::Cam, true);
     // ---- camera initialization
     #[cfg(all(not(feature = "oem-baosec-lite"), not(feature = "hosted-baosec")))]
-    let cam_clk = (IoxPort::PA, 0);
+    let cam_clk = (IoxPort::PA, 3);
     #[cfg(feature = "oem-baosec-lite")]
     let cam_clk = (IoxPort::PA, 3);
 
@@ -494,14 +499,24 @@ pub fn wrapped_main(main_thread_token: MainThreadToken) -> ! {
 
                             // orientation is fixed through a reset of the whole display subsystem
                             // now issue a PRST_N - this will reset camera and OLED
-                            iox.set_gpio_pin_value(IoxPort::PA, 6, IoxValue::High);
-                            tt.sleep_ms(5).ok();
-                            iox.set_gpio_pin_value(IoxPort::PA, 6, IoxValue::Low);
-                            // have to re-init display after reset
-                            tt.sleep_ms(100).ok();
-                            display
-                                .init()
-                                .unwrap_or_else(|_| display_timeout_handler(&udma_global, &mut display));
+                            #[cfg(feature = "oem-baosec-lite")]
+                            {
+                                iox.set_gpio_pin_value(CAM_RESET_PINS.0, CAM_RESET_PINS.1, IoxValue::High);
+                                tt.sleep_ms(5).ok();
+                                iox.set_gpio_pin_value(CAM_RESET_PINS.0, CAM_RESET_PINS.1, IoxValue::Low);
+                                // have to re-init display after reset
+                                tt.sleep_ms(100).ok();
+                                display
+                                    .init()
+                                    .unwrap_or_else(|_| display_timeout_handler(&udma_global, &mut display));
+                            }
+                            #[cfg(not(feature = "oem-baosec-lite"))]
+                            {
+                                // cam reset is isolated - display does not need re-init
+                                iox.set_gpio_pin_value(CAM_RESET_PINS.0, CAM_RESET_PINS.1, IoxValue::High);
+                                tt.sleep_ms(5).ok();
+                                iox.set_gpio_pin_value(CAM_RESET_PINS.0, CAM_RESET_PINS.1, IoxValue::Low);
+                            }
 
                             // display "wait" icon
                             display.blit_screen(&crate::waitscreen::BITMAP);
