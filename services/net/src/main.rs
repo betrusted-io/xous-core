@@ -1230,15 +1230,10 @@ fn main() -> ! {
                                             continue;
                                         }
                                     };
-                                    // test images (renode-minimal): the EC has no DHCP peer, so its
-                                    // config reports are never Bound (all-zero addresses); applying
-                                    // one would wipe the static config seeded at boot.
-                                    #[cfg(feature = "renode-minimal")]
+                                    // Without a lease the EC reports all-zero addresses. A 0.0.0.0
+                                    // gateway makes smoltcp panic on the next packet an open socket sends.
                                     if config.dhcp != com_rs::DhcpState::Bound {
-                                        log::info!(
-                                            "renode-minimal: ignoring non-Bound EC config report ({:?})",
-                                            config.dhcp
-                                        );
+                                        log::info!("ignoring non-Bound EC config report ({:?})", config.dhcp);
                                         continue;
                                     }
                                     apply_ipv4_config(
