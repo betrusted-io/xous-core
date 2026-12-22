@@ -96,7 +96,7 @@ pub(crate) fn std_udp_rx(
     let nonblocking = args[0] == 0;
     let expiry = if !nonblocking {
         let to = u64::from_le_bytes(args[1..9].try_into().unwrap());
-        if to == 0 { None } else { Some(to + timer.elapsed_ms()) }
+        if to == 0 { None } else { Some(to.saturating_add(timer.elapsed_ms())) }
     } else {
         None
     };
