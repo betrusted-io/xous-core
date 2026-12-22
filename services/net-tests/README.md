@@ -14,9 +14,9 @@ stack), so no external network is involved.
 IPv4 config, then runs every registered test under `catch_unwind` and prints one
 machine-parsable line per test on the log console
 (`TEST <name> PASS|FAIL|XFAIL|XPASS`), ending with a `NET-TESTS DONE: ...`
-summary and `CI done`. A Renode-side driver watches those lines. The suite is 99
+summary and `CI done`. A Renode-side driver watches those lines. The suite is 100
 tests across eight themes (`smoke` 12, `tcp` 25, `udp` 14, `errors` 9,
-`sockopts` 8, `dns` 10, `concur` 10, `timeouts` 11); many are ported/adapted
+`sockopts` 8, `dns` 11, `concur` 10, `timeouts` 11); many are ported/adapted
 from rust's own `library/std/src/net/{tcp,udp}/tests.rs`, the rest cover
 xous-specific ground: the small socket buffers and the 1530-byte MTU boundary,
 the loopback path, error-kind decoding, DNS response parsing (against an

@@ -255,8 +255,6 @@ pub fn dns_a_record_response_ok() {
 /// A CNAME + A response whose A records compress to a mid-message offset must
 /// resolve to the A records: the resolver chases the CNAME server-side, so the
 /// client only skips the CNAME and follows the non-qname pointer.
-/// XFAIL: dev's answer walker rejects non-{A,AAAA} types and offsets != 0x0c as FormatError,
-/// services/dns/src/main.rs:140-159.
 pub fn dns_cname_chain_response() {
     const NAME: &str = "t4.cn.test";
     const IPS: [[u8; 4]; 2] = [[198, 51, 100, 7], [198, 51, 100, 8]];
@@ -282,7 +280,6 @@ pub fn dns_cname_chain_response() {
 
 /// A non-address record (NS=2) in the answer section must be skipped via its
 /// rdlength, not treated as fatal; the A record after it still resolves.
-/// XFAIL: dev's walker rejects any type not in {A,AAAA} as FormatError, services/dns/src/main.rs:156-159.
 pub fn dns_ns_in_answer_tolerated() {
     const NAME: &str = "t5.ns.test";
     const IPS: [[u8; 4]; 1] = [[192, 0, 2, 53]];
@@ -328,12 +325,9 @@ pub fn dns_bad_qclass_rejected() {
     }
 }
 
-/// DANGER — NOT REGISTERED: a response whose rdata is shorter than its rdlength
-/// must be rejected as a clean FormatError. Disabled because on dev the answer
-/// walker slices past the datagram end (unchecked indexing) and PANICS the dns
-/// service, which the CI driver treats as a hard failure and wedges later lookups.
-#[allow(dead_code)]
-pub fn dns_truncated_rdata_disabled() {
+/// A response whose rdata is shorter than its rdlength must be rejected cleanly;
+/// a panic here would take the dns service down for every later lookup.
+pub fn dns_truncated_rdata_rejected() {
     const NAME: &str = "t7.tr.test";
     let port = next_port();
     let resolver = fake_resolver(move |id| {
@@ -388,8 +382,6 @@ pub fn dns_a_rdlength_not_4() {
 /// A NOERROR response with zero answers must surface as a lookup error
 /// (getaddrinfo EAI_NODATA analog), never as a success carrying no addresses;
 /// the error kind is left unconstrained (platform-defined).
-/// XFAIL: dev encodes an empty resolve as SUCCESS entry_count=0 and caches it, so the lookup returns Ok([]),
-/// services/dns/src/main.rs:401-444.
 pub fn dns_zero_answers_is_error() {
     const NAME: &str = "t10.zero.test";
     let port = next_port();
@@ -479,8 +471,7 @@ pub fn dns_wrong_txn_id_ignored() {
 
 /// This theme's registry (aggregated by tests::all_tests / all_xfails).
 /// Ordering is load-bearing: the resolver-free canaries come first, then the
-/// positive-control rig test, and dns_wrong_txn_id_ignored stays LAST;
-/// dns_truncated_rdata_disabled is DANGER-disabled and deliberately absent.
+/// positive-control rig test, and dns_wrong_txn_id_ignored stays LAST.
 pub const TESTS: &[TestEntry] = &[
     ("dns::dns_localhost_builtin", dns_localhost_builtin as fn()),
     ("dns::dns_numeric_addr_bypasses_resolver", dns_numeric_addr_bypasses_resolver as fn()),
@@ -488,15 +479,11 @@ pub const TESTS: &[TestEntry] = &[
     ("dns::dns_cname_chain_response", dns_cname_chain_response as fn()),
     ("dns::dns_ns_in_answer_tolerated", dns_ns_in_answer_tolerated as fn()),
     ("dns::dns_bad_qclass_rejected", dns_bad_qclass_rejected as fn()),
+    ("dns::dns_truncated_rdata_rejected", dns_truncated_rdata_rejected as fn()),
     ("dns::dns_a_rdlength_not_4", dns_a_rdlength_not_4 as fn()),
     ("dns::dns_zero_answers_is_error", dns_zero_answers_is_error as fn()),
     ("dns::dns_error_kind_via_std", dns_error_kind_via_std as fn()),
     ("dns::dns_wrong_txn_id_ignored", dns_wrong_txn_id_ignored as fn()),
 ];
 
-pub const XFAILS: &[XfailEntry] = &[
-    ("dns::dns_cname_chain_response", "NTC-12"),
-    ("dns::dns_ns_in_answer_tolerated", "NTC-12"),
-    ("dns::dns_zero_answers_is_error", "NTC-17"),
-    ("dns::dns_wrong_txn_id_ignored", "NTC-18"),
-];
+pub const XFAILS: &[XfailEntry] = &[("dns::dns_wrong_txn_id_ignored", "NTC-18")];
