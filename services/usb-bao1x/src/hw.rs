@@ -28,7 +28,9 @@ use crate::api::Opcode;
 /// Maximum packet size for serial - tied to the speed of the port (HS)
 pub const SERIAL_MAX_PACKET_SIZE: usize = 512;
 /// Room for serial data the main loop has not taken yet.
-pub const SERIAL_RX_QUEUE_LEN: usize = 16 * SERIAL_MAX_PACKET_SIZE;
+/// Picked to set the queue size to 4k - a trade-off of capacity vs memory pressure.
+/// Specific applications that need a larger size could introduce a feature-flag here.
+pub const SERIAL_RX_QUEUE_LEN: usize = 8 * SERIAL_MAX_PACKET_SIZE;
 
 #[repr(align(32))]
 pub struct Bao1xUsb<'a> {
