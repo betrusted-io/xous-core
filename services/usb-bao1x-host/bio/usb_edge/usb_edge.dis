@@ -1,0 +1,45 @@
+
+/tmp/bio-usb_edge-_2x62sd7/usb_edge_bio.o:     file format elf32-littleriscv
+
+
+Disassembly of section .text:
+
+00000000 <BM_USB_EDGE_BIO_START>:
+   0:	00001137          	lui	x2,0x1
+   4:	a009                	j	6 <BM_USB_EDGE_BIO_START+0x6>
+   6:	4d81                	li	evmask,0
+   8:	004002b7          	lui	x5,0x400
+   c:	8d96                	mv	evmask,x5
+   e:	85fa                	mv	x11,evwait
+  10:	4d81                	li	evmask,0
+  12:	01f5f293          	andi	x5,x11,31
+  16:	430d                	li	x6,3
+  18:	005316b3          	sll	x13,x6,x5
+  1c:	00daf633          	and	x12,gpio,x13
+  20:	80000737          	lui	x14,0x80000
+  24:	400007b7          	lui	x15,0x40000
+  28:	17fd                	addi	x15,x15,-1 # 3fffffff <__bio_postlink_code_end+0x3fffff87>
+  2a:	00daf2b3          	and	x5,gpio,x13
+  2e:	fec28ee3          	beq	x5,x12,2a <BM_USB_EDGE_BIO_START+0x2a>
+  32:	fe028ce3          	beqz	x5,2a <BM_USB_EDGE_BIO_START+0x2a>
+  36:	8616                	mv	x12,x5
+  38:	00ef1593          	slli	x11,evwait,0xe
+  3c:	fe05c7e3          	bltz	x11,2a <BM_USB_EDGE_BIO_START+0x2a>
+  40:	00fff333          	and	x6,idclk,x15
+  44:	00d28463          	beq	x5,x13,4c <BM_USB_EDGE_BIO_START+0x4c>
+  48:	891a                	mv	fifo2,x6
+  4a:	b7c5                	j	2a <BM_USB_EDGE_BIO_START+0x2a>
+  4c:	00daf2b3          	and	x5,gpio,x13
+  50:	00d29e63          	bne	x5,x13,6c <BM_USB_EDGE_BIO_START+0x6c>
+  54:	00daf2b3          	and	x5,gpio,x13
+  58:	00d29a63          	bne	x5,x13,6c <BM_USB_EDGE_BIO_START+0x6c>
+  5c:	00daf2b3          	and	x5,gpio,x13
+  60:	00d29663          	bne	x5,x13,6c <BM_USB_EDGE_BIO_START+0x6c>
+  64:	00e36333          	or	x6,x6,x14
+  68:	891a                	mv	fifo2,x6
+  6a:	b7c1                	j	2a <BM_USB_EDGE_BIO_START+0x2a>
+  6c:	fa028fe3          	beqz	x5,2a <BM_USB_EDGE_BIO_START+0x2a>
+  70:	8616                	mv	x12,x5
+  72:	891a                	mv	fifo2,x6
+  74:	bf5d                	j	2a <BM_USB_EDGE_BIO_START+0x2a>
+  76:	8082                	ret

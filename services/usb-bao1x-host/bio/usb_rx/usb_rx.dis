@@ -1,0 +1,952 @@
+
+/tmp/bio-usb_rx-8n1owvqp/usb_rx_bio.o:     file format elf32-littleriscv
+
+
+Disassembly of section .text:
+
+00000000 <BM_USB_RX_BIO_START>:
+   0:	00001137          	lui	x2,0x1
+   4:	a009                	j	6 <BM_USB_RX_BIO_START+0x6>
+   6:	1101                	addi	x2,x2,-32 # fe0 <.Ltmp2+0x4a8>
+   8:	ce06                	sw	x1,28(x2)
+   a:	cc22                	sw	x8,24(x2)
+   c:	ca26                	sw	x9,20(x2)
+   e:	c402                	sw	x0,8(x2)
+  10:	40000537          	lui	x10,0x40000
+  14:	4d81                	li	evmask,0
+  16:	4585                	li	x11,1
+  18:	000002b7          	lui	x5,0x0
+  1c:	00000737          	lui	x14,0x0
+  20:	00070713          	mv	x14,x14
+  24:	c0000637          	lui	x12,0xc0000
+  28:	157d                	addi	x10,x10,-1 # 3fffffff <.Ltmp2+0x3ffff4c7>
+  2a:	c82a                	sw	x10,16(x2)
+  2c:	0611                	addi	x12,x12,4 # c0000004 <.Ltmp2+0xbffff4cc>
+  2e:	c232                	sw	x12,4(x2)
+  30:	05070513          	addi	x10,x14,80 # 50 <BM_USB_RX_BIO_START+0x50>
+  34:	c02a                	sw	x10,0(x2)
+  36:	00028513          	mv	x10,x5
+  3a:	c62a                	sw	x10,12(x2)
+  3c:	867a                	mv	x12,evwait
+  3e:	00361513          	slli	x10,x12,0x3
+  42:	842e                	mv	x8,x11
+  44:	02054e63          	bltz	x10,80 <BM_USB_RX_BIO_START+0x80>
+  48:	0002a503          	lw	x10,0(x5) # 0 <BM_USB_RX_BIO_START>
+  4c:	c519                	beqz	x10,5a <BM_USB_RX_BIO_START+0x5a>
+  4e:	857a                	mv	x10,evwait
+  50:	658d                	lui	x11,0x3
+  52:	8d6d                	and	x10,x10,x11
+  54:	6589                	lui	x11,0x2
+  56:	12b51463          	bne	x10,x11,17e <BM_USB_RX_BIO_START+0x17e>
+  5a:	5708                	lw	x10,40(x14)
+  5c:	00161593          	slli	x11,x12,0x1
+  60:	0a05d063          	bgez	x11,100 <BM_USB_RX_BIO_START+0x100>
+  64:	cd51                	beqz	x10,100 <BM_USB_RX_BIO_START+0x100>
+  66:	5b0c                	lw	x11,48(x14)
+  68:	00259613          	slli	x12,x11,0x2
+  6c:	0585                	addi	x11,x11,1 # 2001 <.Ltmp2+0x14c9>
+  6e:	963a                	add	x12,x12,x14
+  70:	4a30                	lw	x12,80(x12)
+  72:	89fd                	andi	x11,x11,31
+  74:	157d                	addi	x10,x10,-1
+  76:	d708                	sw	x10,40(x14)
+  78:	db0c                	sw	x11,48(x14)
+  7a:	89b2                	mv	fifo3,x12
+  7c:	85a2                	mv	x11,x8
+  7e:	bf7d                	j	3c <BM_USB_RX_BIO_START+0x3c>
+  80:	84ca                	mv	x9,fifo2
+  82:	4585                	li	x11,1
+  84:	fa04cce3          	bltz	x9,3c <BM_USB_RX_BIO_START+0x3c>
+  88:	4581                	li	x11,0
+  8a:	f84d                	bnez	x8,3c <BM_USB_RX_BIO_START+0x3c>
+  8c:	0002a503          	lw	x10,0(x5)
+  90:	4591                	li	x11,4
+  92:	00b51763          	bne	x10,x11,x10 <BM_USB_RX_BIO_START+0xa0>
+  96:	2ab9                	jal	1f4 <BM_USB_RX_BIO_START+0x1f4>
+  98:	00000737          	lui	x14,0x0
+  9c:	00070713          	mv	x14,x14
+  a0:	857e                	mv	x10,idclk
+  a2:	4b0c                	lw	x11,16(x14)
+  a4:	8d05                	sub	x10,x10,x9
+  a6:	4642                	lw	x12,16(x2)
+  a8:	8d71                	and	x10,x10,x12
+  aa:	00a5f363          	bgeu	x11,x10,b0 <BM_USB_RX_BIO_START+0xb0>
+  ae:	cb08                	sw	x10,16(x14)
+  b0:	4708                	lw	x10,8(x14)
+  b2:	02400593          	li	x11,36
+  b6:	02b505b3          	.insn	4, 0x02b505b3
+  ba:	04400613          	li	x12,68
+  be:	02c50533          	.insn	4, 0x02c50533
+  c2:	95ba                	add	x11,x11,x14
+  c4:	953a                	add	x10,x10,x14
+  c6:	0d058413          	addi	x8,x11,208
+  ca:	16050613          	addi	x12,x10,352
+  ce:	8526                	mv	x10,x9
+  d0:	85a2                	mv	x11,x8
+  d2:	000006b7          	lui	x13,0x0
+  d6:	00068693          	mv	x13,x13
+  da:	2ed9                	jal	4b0 <BM_USB_RX_BIO_START+0x4b0>
+  dc:	480c                	lw	x11,16(x8)
+  de:	857a                	mv	x10,evwait
+  e0:	c5e9                	beqz	x11,1aa <BM_USB_RX_BIO_START+0x1aa>
+  e2:	054e                	slli	x10,x10,0x13
+  e4:	0506                	slli	x10,x10,0x1
+  e6:	000002b7          	lui	x5,0x0
+  ea:	00000737          	lui	x14,0x0
+  ee:	00070713          	mv	x14,x14
+  f2:	0e055c63          	bgez	x10,1ea <BM_USB_RX_BIO_START+0x1ea>
+  f6:	4448                	lw	x10,12(x8)
+  f8:	00256513          	ori	x10,x10,2
+  fc:	c448                	sw	x10,12(x8)
+  fe:	a8e1                	j	1d6 <BM_USB_RX_BIO_START+0x1d6>
+ 100:	0002a583          	lw	x11,0(x5) # 0 <BM_USB_RX_BIO_START>
+ 104:	6685                	lui	x13,0x1
+ 106:	8e75                	and	x12,x12,x13
+ 108:	c641                	beqz	x12,190 <BM_USB_RX_BIO_START+0x190>
+ 10a:	e1d9                	bnez	x11,190 <BM_USB_RX_BIO_START+0x190>
+ 10c:	0515                	addi	x10,x10,5
+ 10e:	85a2                	mv	x11,x8
+ 110:	02000613          	li	x12,32
+ 114:	f2a664e3          	bltu	x12,x10,3c <BM_USB_RX_BIO_START+0x3c>
+ 118:	4324                	lw	x9,64(x14)
+ 11a:	5314                	lw	x13,32(x14)
+ 11c:	01072383          	lw	x7,16(x14) # 10 <BM_USB_RX_BIO_START+0x10>
+ 120:	01872303          	lw	x6,24(x14)
+ 124:	00249793          	slli	x15,x9,0x2
+ 128:	4582                	lw	x11,0(x2)
+ 12a:	97ae                	add	x15,x15,x11
+ 12c:	4612                	lw	x12,4(x2)
+ 12e:	c390                	sw	x12,0(x15)
+ 130:	00148793          	addi	x15,x9,1
+ 134:	8bfd                	andi	x15,x15,31
+ 136:	078a                	slli	x15,x15,0x2
+ 138:	97ae                	add	x15,x15,x11
+ 13a:	c394                	sw	x13,0(x15)
+ 13c:	00248693          	addi	x13,x9,2
+ 140:	8afd                	andi	x13,x13,31
+ 142:	068a                	slli	x13,x13,0x2
+ 144:	96ae                	add	x13,x13,x11
+ 146:	0076a023          	sw	x7,0(x13) # 1000 <.Ltmp2+0x4c8>
+ 14a:	4734                	lw	x13,72(x14)
+ 14c:	47a2                	lw	x15,8(x2)
+ 14e:	cb1c                	sw	x15,16(x14)
+ 150:	cf1c                	sw	x15,24(x14)
+ 152:	d31c                	sw	x15,32(x14)
+ 154:	d708                	sw	x10,40(x14)
+ 156:	00548513          	addi	x10,x9,5
+ 15a:	897d                	andi	x10,x10,31
+ 15c:	c328                	sw	x10,64(x14)
+ 15e:	00348513          	addi	x10,x9,3
+ 162:	0491                	addi	x9,x9,4
+ 164:	897d                	andi	x10,x10,31
+ 166:	88fd                	andi	x9,x9,31
+ 168:	050a                	slli	x10,x10,0x2
+ 16a:	048a                	slli	x9,x9,0x2
+ 16c:	952e                	add	x10,x10,x11
+ 16e:	95a6                	add	x11,x11,x9
+ 170:	00652023          	sw	x6,0(x10)
+ 174:	c194                	sw	x13,0(x11)
+ 176:	6505                	lui	x10,0x1
+ 178:	8eaa                	mv	evclr,x10
+ 17a:	85a2                	mv	x11,x8
+ 17c:	b5c1                	j	3c <BM_USB_RX_BIO_START+0x3c>
+ 17e:	289d                	jal	1f4 <BM_USB_RX_BIO_START+0x1f4>
+ 180:	00000737          	lui	x14,0x0
+ 184:	00070713          	mv	x14,x14
+ 188:	000002b7          	lui	x5,0x0
+ 18c:	85a2                	mv	x11,x8
+ 18e:	b57d                	j	3c <BM_USB_RX_BIO_START+0x3c>
+ 190:	8d51                	or	x10,x10,x12
+ 192:	8d4d                	or	x10,x10,x11
+ 194:	85a2                	mv	x11,x8
+ 196:	ea0513e3          	bnez	x10,3c <BM_USB_RX_BIO_START+0x3c>
+ 19a:	10001537          	lui	x10,0x10001
+ 19e:	8daa                	mv	evmask,x10
+ 1a0:	857a                	mv	x10,evwait
+ 1a2:	4522                	lw	x10,8(x2)
+ 1a4:	8daa                	mv	evmask,x10
+ 1a6:	85a2                	mv	x11,x8
+ 1a8:	bd51                	j	3c <BM_USB_RX_BIO_START+0x3c>
+ 1aa:	054a                	slli	x10,x10,0x12
+ 1ac:	000002b7          	lui	x5,0x0
+ 1b0:	00000737          	lui	x14,0x0
+ 1b4:	00070713          	mv	x14,x14
+ 1b8:	00055f63          	bgez	x10,1d6 <BM_USB_RX_BIO_START+0x1d6>
+ 1bc:	4448                	lw	x10,12(x8)
+ 1be:	00156513          	ori	x10,x10,1
+ 1c2:	c448                	sw	x10,12(x8)
+ 1c4:	857e                	mv	x10,idclk
+ 1c6:	4c4c                	lw	x11,28(x8)
+ 1c8:	4f10                	lw	x12,24(x14)
+ 1ca:	8d0d                	sub	x10,x10,x11
+ 1cc:	45c2                	lw	x11,16(x2)
+ 1ce:	8d6d                	and	x10,x10,x11
+ 1d0:	00a67363          	bgeu	x12,x10,1d6 <BM_USB_RX_BIO_START+0x1d6>
+ 1d4:	cf08                	sw	x10,24(x14)
+ 1d6:	4632                	lw	x12,12(x2)
+ 1d8:	4608                	lw	x10,8(x12)
+ 1da:	0002a583          	lw	x11,0(x5) # 0 <BM_USB_RX_BIO_START>
+ 1de:	0505                	addi	x10,x10,1 # 10001001 <.Ltmp2+0x100004c9>
+ 1e0:	890d                	andi	x10,x10,3
+ 1e2:	c608                	sw	x10,8(x12)
+ 1e4:	0585                	addi	x11,x11,1
+ 1e6:	00b2a023          	sw	x11,0(x5)
+ 1ea:	5308                	lw	x10,32(x14)
+ 1ec:	0505                	addi	x10,x10,1
+ 1ee:	d308                	sw	x10,32(x14)
+ 1f0:	4585                	li	x11,1
+ 1f2:	b5a9                	j	3c <BM_USB_RX_BIO_START+0x3c>
+ 1f4:	1141                	addi	x2,x2,-16
+ 1f6:	c622                	sw	x8,12(x2)
+ 1f8:	c426                	sw	x9,8(x2)
+ 1fa:	000003b7          	lui	x7,0x0
+ 1fe:	00038393          	mv	x7,x7
+ 202:	0383a283          	lw	x5,56(x7) # 38 <BM_USB_RX_BIO_START+0x38>
+ 206:	02400513          	li	x10,36
+ 20a:	02a286b3          	.insn	4, 0x02a286b3
+ 20e:	969e                	add	x13,x13,x7
+ 210:	0dc6a503          	lw	x10,220(x13)
+ 214:	0d06a603          	lw	x12,208(x13)
+ 218:	04400593          	li	x11,68
+ 21c:	02b28733          	.insn	4, 0x02b28733
+ 220:	971e                	add	x14,x14,x7
+ 222:	06054c63          	bltz	x10,29a <BM_USB_RX_BIO_START+0x29a>
+ 226:	16f1                	addi	x13,x13,-4
+ 228:	0d86a583          	lw	x11,216(x13)
+ 22c:	0691                	addi	x13,x13,4
+ 22e:	3ff57513          	andi	x10,x10,1023
+ 232:	00b035b3          	snez	x11,x11
+ 236:	0592                	slli	x11,x11,0x4
+ 238:	8d4d                	or	x10,x10,x11
+ 23a:	00163593          	seqz	x11,x12
+ 23e:	059a                	slli	x11,x11,0x6
+ 240:	8d4d                	or	x10,x10,x11
+ 242:	04563593          	sltiu	x11,x12,69
+ 246:	0015c593          	xori	x11,x11,1
+ 24a:	059e                	slli	x11,x11,0x7
+ 24c:	00b567b3          	or	x15,x10,x11
+ 250:	ca21                	beqz	x12,2a0 <BM_USB_RX_BIO_START+0x2a0>
+ 252:	16074583          	lbu	x11,352(x14) # 160 <BM_USB_RX_BIO_START+0x160>
+ 256:	0045d493          	srli	x9,x11,0x4
+ 25a:	00f5f513          	andi	x10,x11,15
+ 25e:	8d25                	xor	x10,x10,x9
+ 260:	443d                	li	x8,15
+ 262:	0207e493          	ori	x9,x15,32
+ 266:	00850363          	beq	x10,x8,26c <BM_USB_RX_BIO_START+0x26c>
+ 26a:	87a6                	mv	x15,x9
+ 26c:	0d86a403          	lw	x8,216(x13)
+ 270:	06800513          	li	x10,104
+ 274:	02b54863          	blt	x10,x11,2a4 <BM_USB_RX_BIO_START+0x2a4>
+ 278:	03b00513          	li	x10,59
+ 27c:	04b55563          	bge	x10,x11,2c6 <BM_USB_RX_BIO_START+0x2c6>
+ 280:	03c00513          	li	x10,60
+ 284:	04a58963          	beq	x11,x10,2d6 <BM_USB_RX_BIO_START+0x2d6>
+ 288:	04b00513          	li	x10,75
+ 28c:	0aa58f63          	beq	x11,x10,34a <BM_USB_RX_BIO_START+0x34a>
+ 290:	05a00513          	li	x10,90
+ 294:	04a58163          	beq	x11,x10,2d6 <BM_USB_RX_BIO_START+0x2d6>
+ 298:	a0f9                	j	366 <BM_USB_RX_BIO_START+0x366>
+ 29a:	3ff57493          	andi	x9,x10,1023
+ 29e:	a8c9                	j	370 <BM_USB_RX_BIO_START+0x370>
+ 2a0:	84be                	mv	x9,x15
+ 2a2:	a0d1                	j	366 <BM_USB_RX_BIO_START+0x366>
+ 2a4:	0c200513          	li	x10,194
+ 2a8:	02b55d63          	bge	x10,x11,2e2 <BM_USB_RX_BIO_START+0x2e2>
+ 2ac:	0c300513          	li	x10,195
+ 2b0:	08a58d63          	beq	x11,x10,34a <BM_USB_RX_BIO_START+0x34a>
+ 2b4:	0d200513          	li	x10,210
+ 2b8:	00a58f63          	beq	x11,x10,2d6 <BM_USB_RX_BIO_START+0x2d6>
+ 2bc:	0e100513          	li	x10,225
+ 2c0:	02a58963          	beq	x11,x10,2f2 <BM_USB_RX_BIO_START+0x2f2>
+ 2c4:	a04d                	j	366 <BM_USB_RX_BIO_START+0x366>
+ 2c6:	4579                	li	x10,30
+ 2c8:	00a58763          	beq	x11,x10,2d6 <BM_USB_RX_BIO_START+0x2d6>
+ 2cc:	02d00513          	li	x10,45
+ 2d0:	02a58163          	beq	x11,x10,2f2 <BM_USB_RX_BIO_START+0x2f2>
+ 2d4:	a849                	j	366 <BM_USB_RX_BIO_START+0x366>
+ 2d6:	fff60513          	addi	x10,x12,-1
+ 2da:	00a03533          	snez	x10,x10
+ 2de:	051a                	slli	x10,x10,0x6
+ 2e0:	a049                	j	362 <BM_USB_RX_BIO_START+0x362>
+ 2e2:	06900513          	li	x10,105
+ 2e6:	00a58663          	beq	x11,x10,2f2 <BM_USB_RX_BIO_START+0x2f2>
+ 2ea:	0a500513          	li	x10,165
+ 2ee:	06a59c63          	bne	x11,x10,366 <BM_USB_RX_BIO_START+0x366>
+ 2f2:	450d                	li	x10,3
+ 2f4:	04a61e63          	bne	x12,x10,350 <BM_USB_RX_BIO_START+0x350>
+ 2f8:	16174503          	lbu	x10,353(x14)
+ 2fc:	16274583          	lbu	x11,354(x14)
+ 300:	00000337          	lui	x6,0x0
+ 304:	00030313          	mv	x6,x6
+ 308:	fff54413          	not	x8,x10
+ 30c:	883d                	andi	x8,x8,15
+ 30e:	941a                	add	x8,x8,x6
+ 310:	00044403          	lbu	x8,0(x8)
+ 314:	00144493          	xori	x9,x8,1
+ 318:	8111                	srli	x10,x10,0x4
+ 31a:	88bd                	andi	x9,x9,15
+ 31c:	8d25                	xor	x10,x10,x9
+ 31e:	951a                	add	x10,x10,x6
+ 320:	00054503          	lbu	x10,0(x10)
+ 324:	8011                	srli	x8,x8,0x4
+ 326:	8c2d                	xor	x8,x8,x11
+ 328:	8c29                	xor	x8,x8,x10
+ 32a:	883d                	andi	x8,x8,15
+ 32c:	941a                	add	x8,x8,x6
+ 32e:	00044403          	lbu	x8,0(x8)
+ 332:	8d2d                	xor	x10,x10,x11
+ 334:	8111                	srli	x10,x10,0x4
+ 336:	00f47593          	andi	x11,x8,15
+ 33a:	8d2d                	xor	x10,x10,x11
+ 33c:	951a                	add	x10,x10,x6
+ 33e:	00054503          	lbu	x10,0(x10)
+ 342:	8011                	srli	x8,x8,0x4
+ 344:	8d21                	xor	x10,x10,x8
+ 346:	1569                	addi	x10,x10,-6
+ 348:	a811                	j	35c <BM_USB_RX_BIO_START+0x35c>
+ 34a:	4509                	li	x10,2
+ 34c:	00c56563          	bltu	x10,x12,356 <BM_USB_RX_BIO_START+0x356>
+ 350:	0407e493          	ori	x9,x15,64
+ 354:	a809                	j	366 <BM_USB_RX_BIO_START+0x366>
+ 356:	652d                	lui	x10,0xb
+ 358:	0505                	addi	x10,x10,1 # b001 <.Ltmp2+0xa4c9>
+ 35a:	8d21                	xor	x10,x10,x8
+ 35c:	00a03533          	snez	x10,x10
+ 360:	050a                	slli	x10,x10,0x2
+ 362:	00a7e4b3          	or	x9,x15,x10
+ 366:	80000537          	lui	x10,0x80000
+ 36a:	8d45                	or	x10,x10,x9
+ 36c:	0ca6ae23          	sw	x10,220(x13)
+ 370:	857e                	mv	x10,idclk
+ 372:	0ec6a583          	lw	x11,236(x13)
+ 376:	0183a783          	lw	x15,24(x7)
+ 37a:	8d0d                	sub	x10,x10,x11
+ 37c:	050a                	slli	x10,x10,0x2
+ 37e:	8109                	srli	x10,x10,0x2
+ 380:	00a7f463          	bgeu	x15,x10,388 <BM_USB_RX_BIO_START+0x388>
+ 384:	00a3ac23          	sw	x10,24(x7)
+ 388:	c601                	beqz	x12,390 <BM_USB_RX_BIO_START+0x390>
+ 38a:	16074783          	lbu	x15,352(x14)
+ 38e:	a011                	j	392 <BM_USB_RX_BIO_START+0x392>
+ 390:	4781                	li	x15,0
+ 392:	00360513          	addi	x10,x12,3
+ 396:	00255713          	srli	x14,x10,0x2
+ 39a:	45c5                	li	x11,17
+ 39c:	00b76363          	bltu	x14,x11,3a2 <BM_USB_RX_BIO_START+0x3a2>
+ 3a0:	4745                	li	x14,17
+ 3a2:	0283a583          	lw	x11,40(x7)
+ 3a6:	95ba                	add	x11,x11,x14
+ 3a8:	00258313          	addi	x6,x11,2
+ 3ac:	02000593          	li	x11,32
+ 3b0:	0c65ea63          	bltu	x11,x6,484 <BM_USB_RX_BIO_START+0x484>
+ 3b4:	0e46a683          	lw	x13,228(x13)
+ 3b8:	a00005b7          	lui	x11,0xa0000
+ 3bc:	8fcd                	or	x15,x15,x11
+ 3be:	0403a403          	lw	x8,64(x7)
+ 3c2:	04ca                	slli	x9,x9,0x12
+ 3c4:	065a                	slli	x12,x12,0x16
+ 3c6:	8239                	srli	x12,x12,0xe
+ 3c8:	8e45                	or	x12,x12,x9
+ 3ca:	05038593          	addi	x11,x7,80
+ 3ce:	8e5d                	or	x12,x12,x15
+ 3d0:	00241793          	slli	x15,x8,0x2
+ 3d4:	97ae                	add	x15,x15,x11
+ 3d6:	c390                	sw	x12,0(x15)
+ 3d8:	47c1                	li	x15,16
+ 3da:	00140613          	addi	x12,x8,1
+ 3de:	068e                	slli	x13,x13,0x3
+ 3e0:	0409                	addi	x8,x8,2
+ 3e2:	8a7d                	andi	x12,x12,31
+ 3e4:	828d                	srli	x13,x13,0x3
+ 3e6:	060a                	slli	x12,x12,0x2
+ 3e8:	962e                	add	x12,x12,x11
+ 3ea:	c214                	sw	x13,0(x12)
+ 3ec:	01f47613          	andi	x12,x8,31
+ 3f0:	4681                	li	x13,0
+ 3f2:	06f56063          	bltu	x10,x15,452 <BM_USB_RX_BIO_START+0x452>
+ 3f6:	04400513          	li	x10,68
+ 3fa:	02a28533          	.insn	4, 0x02a28533
+ 3fe:	951e                	add	x10,x10,x7
+ 400:	16c50793          	addi	x15,x10,364 # 8000016c <.Ltmp2+0x7ffff634>
+ 404:	450d                	li	x10,3
+ 406:	17f1                	addi	x15,x15,-4
+ 408:	ff87a483          	lw	x9,-8(x15)
+ 40c:	0791                	addi	x15,x15,4
+ 40e:	060a                	slli	x12,x12,0x2
+ 410:	962e                	add	x12,x12,x11
+ 412:	c204                	sw	x9,0(x12)
+ 414:	00140613          	addi	x12,x8,1
+ 418:	ff87a483          	lw	x9,-8(x15)
+ 41c:	8a7d                	andi	x12,x12,31
+ 41e:	060a                	slli	x12,x12,0x2
+ 420:	962e                	add	x12,x12,x11
+ 422:	c204                	sw	x9,0(x12)
+ 424:	00240613          	addi	x12,x8,2
+ 428:	040d                	addi	x8,x8,3
+ 42a:	0691                	addi	x13,x13,4
+ 42c:	1771                	addi	x14,x14,-4
+ 42e:	8a7d                	andi	x12,x12,31
+ 430:	ffc7a483          	lw	x9,-4(x15)
+ 434:	887d                	andi	x8,x8,31
+ 436:	060a                	slli	x12,x12,0x2
+ 438:	962e                	add	x12,x12,x11
+ 43a:	c204                	sw	x9,0(x12)
+ 43c:	4390                	lw	x12,0(x15)
+ 43e:	00241493          	slli	x9,x8,0x2
+ 442:	0405                	addi	x8,x8,1
+ 444:	94ae                	add	x9,x9,x11
+ 446:	c090                	sw	x12,0(x9)
+ 448:	01f47613          	andi	x12,x8,31
+ 44c:	07c1                	addi	x15,x15,16
+ 44e:	fae56ce3          	bltu	x10,x14,406 <BM_USB_RX_BIO_START+0x406>
+ 452:	c705                	beqz	x14,47a <BM_USB_RX_BIO_START+0x47a>
+ 454:	04400513          	li	x10,68
+ 458:	02a28533          	.insn	4, 0x02a28533
+ 45c:	068a                	slli	x13,x13,0x2
+ 45e:	9536                	add	x10,x10,x13
+ 460:	951e                	add	x10,x10,x7
+ 462:	16050513          	addi	x10,x10,352
+ 466:	410c                	lw	x11,0(x10)
+ 468:	00261693          	slli	x13,x12,0x2
+ 46c:	0605                	addi	x12,x12,1
+ 46e:	177d                	addi	x14,x14,-1
+ 470:	969e                	add	x13,x13,x7
+ 472:	8a7d                	andi	x12,x12,31
+ 474:	caac                	sw	x11,80(x13)
+ 476:	0511                	addi	x10,x10,4
+ 478:	f77d                	bnez	x14,466 <BM_USB_RX_BIO_START+0x466>
+ 47a:	0263a423          	sw	x6,40(x7)
+ 47e:	04c3a023          	sw	x12,64(x7)
+ 482:	a031                	j	48e <BM_USB_RX_BIO_START+0x48e>
+ 484:	0483a503          	lw	x10,72(x7)
+ 488:	0505                	addi	x10,x10,1
+ 48a:	04a3a423          	sw	x10,72(x7)
+ 48e:	00000537          	lui	x10,0x0
+ 492:	00050593          	mv	x11,x10
+ 496:	5d90                	lw	x12,56(x11)
+ 498:	00052683          	lw	x13,0(x10) # 0 <BM_USB_RX_BIO_START>
+ 49c:	0605                	addi	x12,x12,1
+ 49e:	8a0d                	andi	x12,x12,3
+ 4a0:	dd90                	sw	x12,56(x11)
+ 4a2:	16fd                	addi	x13,x13,-1
+ 4a4:	00d52023          	sw	x13,0(x10)
+ 4a8:	4432                	lw	x8,12(x2)
+ 4aa:	44a2                	lw	x9,8(x2)
+ 4ac:	0141                	addi	x2,x2,16
+ 4ae:	8082                	ret
+ 4b0:	1101                	addi	x2,x2,-32
+ 4b2:	c006                	sw	x1,0(x2)
+ 4b4:	c222                	sw	x8,4(x2)
+ 4b6:	c426                	sw	x9,8(x2)
+ 4b8:	c62e                	sw	x11,12(x2)
+ 4ba:	c80e                	sw	x3,16(x2)
+ 4bc:	81b6                	mv	x3,x13
+ 4be:	cc2a                	sw	x10,24(x2)
+ 4c0:	ce32                	sw	x12,28(x2)
+ 4c2:	842a                	mv	x8,x10
+ 4c4:	0005a623          	sw	x0,12(x11) # a000000c <.Ltmp2+0x9ffff4d4>
+ 4c8:	0005ae23          	sw	x0,28(x11)
+ 4cc:	00241313          	slli	x6,x8,0x2
+ 4d0:	00235313          	srli	x6,x6,0x2
+ 4d4:	0065aa23          	sw	x6,20(x11)
+ 4d8:	01e45313          	srli	x6,x8,0x1e
+ 4dc:	0065a823          	sw	x6,16(x11)
+ 4e0:	00141313          	slli	x6,x8,0x1
+ 4e4:	02035863          	bgez	x6,514 <BM_USB_RX_BIO_START+0x514>
+ 4e8:	837a                	mv	x6,evwait
+ 4ea:	034e                	slli	x6,x6,0x13
+ 4ec:	0306                	slli	x6,x6,0x1
+ 4ee:	02034363          	bltz	x6,514 <BM_USB_RX_BIO_START+0x514>
+ 4f2:	82fa                	mv	x5,evwait
+ 4f4:	028e                	slli	x5,x5,0x3
+ 4f6:	fe02dee3          	bgez	x5,4f2 <BM_USB_RX_BIO_START+0x4f2>
+ 4fa:	82ca                	mv	x5,fifo2
+ 4fc:	0002c363          	bltz	x5,502 <BM_USB_RX_BIO_START+0x502>
+ 500:	bfcd                	j	4f2 <BM_USB_RX_BIO_START+0x4f2>
+ 502:	0005a023          	sw	x0,0(x11)
+ 506:	0005a223          	sw	x0,4(x11)
+ 50a:	0005a423          	sw	x0,8(x11)
+ 50e:	0205a023          	sw	x0,32(x11)
+ 512:	a111                	j	916 <BM_USB_RX_BIO_START+0x916>
+ 514:	4305                	li	x6,1
+ 516:	82ca                	mv	x5,fifo2
+ 518:	3202cc63          	bltz	x5,850 <BM_USB_RX_BIO_START+0x850>
+ 51c:	0305                	addi	x6,x6,1 # 1 <BM_USB_RX_BIO_START+0x1>
+ 51e:	439d                	li	x7,7
+ 520:	02731a63          	bne	x6,x7,554 <BM_USB_RX_BIO_START+0x554>
+ 524:	43e2                	lw	x7,24(x2)
+ 526:	407283b3          	sub	x7,x5,x7
+ 52a:	038d                	addi	x7,x7,3
+ 52c:	632d                	lui	x6,0xb
+ 52e:	aab30313          	addi	x6,x6,-1365 # aaab <.Ltmp2+0x9f73>
+ 532:	026383b3          	.insn	4, 0x026383b3
+ 536:	0123d793          	srli	x15,x7,0x12
+ 53a:	e391                	bnez	x15,53e <BM_USB_RX_BIO_START+0x53e>
+ 53c:	4785                	li	x15,1
+ 53e:	0017d093          	srli	x1,x15,0x1
+ 542:	8416                	mv	x8,x5
+ 544:	4572                	lw	x10,28(x2)
+ 546:	65c1                	lui	x11,0x10
+ 548:	15fd                	addi	x11,x11,-1 # ffff <.Ltmp2+0xf4c7>
+ 54a:	4601                	li	x12,0
+ 54c:	4681                	li	x13,0
+ 54e:	4701                	li	x14,0
+ 550:	44a1                	li	x9,8
+ 552:	a019                	j	558 <BM_USB_RX_BIO_START+0x558>
+ 554:	8416                	mv	x8,x5
+ 556:	b7c1                	j	516 <BM_USB_RX_BIO_START+0x516>
+ 558:	82ca                	mv	x5,fifo2
+ 55a:	2e02cb63          	bltz	x5,850 <BM_USB_RX_BIO_START+0x850>
+ 55e:	40828333          	sub	x6,x5,x8
+ 562:	8416                	mv	x8,x5
+ 564:	fe136ae3          	bltu	x6,x1,558 <BM_USB_RX_BIO_START+0x558>
+ 568:	40130333          	sub	x6,x6,x1
+ 56c:	4385                	li	x7,1
+ 56e:	00f36663          	bltu	x6,x15,57a <BM_USB_RX_BIO_START+0x57a>
+ 572:	40f30333          	sub	x6,x6,x15
+ 576:	0385                	addi	x7,x7,1
+ 578:	bfdd                	j	56e <BM_USB_RX_BIO_START+0x56e>
+ 57a:	0023b293          	sltiu	x5,x7,2
+ 57e:	2a029063          	bnez	x5,81e <BM_USB_RX_BIO_START+0x81e>
+ 582:	ffe38313          	addi	x6,x7,-2
+ 586:	4295                	li	x5,5
+ 588:	2862eb63          	bltu	x5,x6,81e <BM_USB_RX_BIO_START+0x81e>
+ 58c:	00530863          	beq	x6,x5,59c <BM_USB_RX_BIO_START+0x59c>
+ 590:	4385                	li	x7,1
+ 592:	006393b3          	sll	x7,x7,x6
+ 596:	13fd                	addi	x7,x7,-1
+ 598:	0305                	addi	x6,x6,1
+ 59a:	a8c5                	j	68a <BM_USB_RX_BIO_START+0x68a>
+ 59c:	43fd                	li	x7,31
+ 59e:	4315                	li	x6,5
+ 5a0:	a0ed                	j	68a <BM_USB_RX_BIO_START+0x68a>
+ 5a2:	82ca                	mv	x5,fifo2
+ 5a4:	0e02cb63          	bltz	x5,69a <BM_USB_RX_BIO_START+0x69a>
+ 5a8:	40828333          	sub	x6,x5,x8
+ 5ac:	8416                	mv	x8,x5
+ 5ae:	401303b3          	sub	x7,x6,x1
+ 5b2:	02f3f863          	bgeu	x7,x15,5e2 <BM_USB_RX_BIO_START+0x5e2>
+ 5b6:	0605                	addi	x12,x12,1
+ 5b8:	fe9615e3          	bne	x12,x9,5a2 <BM_USB_RX_BIO_START+0x5a2>
+ 5bc:	cf01                	beqz	x14,5d4 <BM_USB_RX_BIO_START+0x5d4>
+ 5be:	00d5c3b3          	xor	x7,x11,x13
+ 5c2:	0ff3f393          	zext.b	x7,x7
+ 5c6:	0386                	slli	x7,x7,0x1
+ 5c8:	938e                	add	x7,x7,x3
+ 5ca:	0003d383          	lhu	x7,0(x7)
+ 5ce:	81a1                	srli	x11,x11,0x8
+ 5d0:	0075c5b3          	xor	x11,x11,x7
+ 5d4:	00d50023          	sb	x13,0(x10)
+ 5d8:	0505                	addi	x10,x10,1
+ 5da:	82a1                	srli	x13,x13,0x8
+ 5dc:	1661                	addi	x12,x12,-8
+ 5de:	0705                	addi	x14,x14,1
+ 5e0:	b7c9                	j	5a2 <BM_USB_RX_BIO_START+0x5a2>
+ 5e2:	fc1360e3          	bltu	x6,x1,5a2 <BM_USB_RX_BIO_START+0x5a2>
+ 5e6:	40130333          	sub	x6,x6,x1
+ 5ea:	40f30333          	sub	x6,x6,x15
+ 5ee:	02f36763          	bltu	x6,x15,61c <BM_USB_RX_BIO_START+0x61c>
+ 5f2:	40f30333          	sub	x6,x6,x15
+ 5f6:	02f36c63          	bltu	x6,x15,62e <BM_USB_RX_BIO_START+0x62e>
+ 5fa:	40f30333          	sub	x6,x6,x15
+ 5fe:	04f36163          	bltu	x6,x15,640 <BM_USB_RX_BIO_START+0x640>
+ 602:	40f30333          	sub	x6,x6,x15
+ 606:	04f36663          	bltu	x6,x15,652 <BM_USB_RX_BIO_START+0x652>
+ 60a:	40f30333          	sub	x6,x6,x15
+ 60e:	04f36b63          	bltu	x6,x15,664 <BM_USB_RX_BIO_START+0x664>
+ 612:	40f30333          	sub	x6,x6,x15
+ 616:	06f36063          	bltu	x6,x15,676 <BM_USB_RX_BIO_START+0x676>
+ 61a:	a411                	j	81e <BM_USB_RX_BIO_START+0x81e>
+ 61c:	4385                	li	x7,1
+ 61e:	00c393b3          	sll	x7,x7,x12
+ 622:	0076e6b3          	or	x13,x13,x7
+ 626:	0609                	addi	x12,x12,2
+ 628:	f6966de3          	bltu	x12,x9,5a2 <BM_USB_RX_BIO_START+0x5a2>
+ 62c:	bf41                	j	5bc <BM_USB_RX_BIO_START+0x5bc>
+ 62e:	438d                	li	x7,3
+ 630:	00c393b3          	sll	x7,x7,x12
+ 634:	0076e6b3          	or	x13,x13,x7
+ 638:	060d                	addi	x12,x12,3
+ 63a:	f69664e3          	bltu	x12,x9,5a2 <BM_USB_RX_BIO_START+0x5a2>
+ 63e:	bfbd                	j	5bc <BM_USB_RX_BIO_START+0x5bc>
+ 640:	439d                	li	x7,7
+ 642:	00c393b3          	sll	x7,x7,x12
+ 646:	0076e6b3          	or	x13,x13,x7
+ 64a:	0611                	addi	x12,x12,4
+ 64c:	f4966be3          	bltu	x12,x9,5a2 <BM_USB_RX_BIO_START+0x5a2>
+ 650:	b7b5                	j	5bc <BM_USB_RX_BIO_START+0x5bc>
+ 652:	43bd                	li	x7,15
+ 654:	00c393b3          	sll	x7,x7,x12
+ 658:	0076e6b3          	or	x13,x13,x7
+ 65c:	0615                	addi	x12,x12,5
+ 65e:	f49662e3          	bltu	x12,x9,5a2 <BM_USB_RX_BIO_START+0x5a2>
+ 662:	bfa9                	j	5bc <BM_USB_RX_BIO_START+0x5bc>
+ 664:	43fd                	li	x7,31
+ 666:	00c393b3          	sll	x7,x7,x12
+ 66a:	0076e6b3          	or	x13,x13,x7
+ 66e:	0619                	addi	x12,x12,6
+ 670:	f29669e3          	bltu	x12,x9,5a2 <BM_USB_RX_BIO_START+0x5a2>
+ 674:	b7a1                	j	5bc <BM_USB_RX_BIO_START+0x5bc>
+ 676:	03f00393          	li	x7,63
+ 67a:	00c393b3          	sll	x7,x7,x12
+ 67e:	0076e6b3          	or	x13,x13,x7
+ 682:	0619                	addi	x12,x12,6
+ 684:	f0966fe3          	bltu	x12,x9,5a2 <BM_USB_RX_BIO_START+0x5a2>
+ 688:	bf15                	j	5bc <BM_USB_RX_BIO_START+0x5bc>
+ 68a:	00c393b3          	sll	x7,x7,x12
+ 68e:	0076e6b3          	or	x13,x13,x7
+ 692:	961a                	add	x12,x12,x6
+ 694:	f09667e3          	bltu	x12,x9,5a2 <BM_USB_RX_BIO_START+0x5a2>
+ 698:	b715                	j	5bc <BM_USB_RX_BIO_START+0x5bc>
+ 69a:	44b2                	lw	x9,12(x2)
+ 69c:	00229313          	slli	x6,x5,0x2
+ 6a0:	00235313          	srli	x6,x6,0x2
+ 6a4:	0064ae23          	sw	x6,28(x9)
+ 6a8:	40828333          	sub	x6,x5,x8
+ 6ac:	030a                	slli	x6,x6,0x2
+ 6ae:	00235313          	srli	x6,x6,0x2
+ 6b2:	1c136263          	bltu	x6,x1,876 <BM_USB_RX_BIO_START+0x876>
+ 6b6:	40130333          	sub	x6,x6,x1
+ 6ba:	1af36e63          	bltu	x6,x15,876 <BM_USB_RX_BIO_START+0x876>
+ 6be:	40f30333          	sub	x6,x6,x15
+ 6c2:	02f36763          	bltu	x6,x15,6f0 <BM_USB_RX_BIO_START+0x6f0>
+ 6c6:	40f30333          	sub	x6,x6,x15
+ 6ca:	02f36e63          	bltu	x6,x15,706 <BM_USB_RX_BIO_START+0x706>
+ 6ce:	40f30333          	sub	x6,x6,x15
+ 6d2:	04f36563          	bltu	x6,x15,71c <BM_USB_RX_BIO_START+0x71c>
+ 6d6:	40f30333          	sub	x6,x6,x15
+ 6da:	04f36c63          	bltu	x6,x15,732 <BM_USB_RX_BIO_START+0x732>
+ 6de:	40f30333          	sub	x6,x6,x15
+ 6e2:	06f36363          	bltu	x6,x15,748 <BM_USB_RX_BIO_START+0x748>
+ 6e6:	40f30333          	sub	x6,x6,x15
+ 6ea:	06f36a63          	bltu	x6,x15,75e <BM_USB_RX_BIO_START+0x75e>
+ 6ee:	a299                	j	834 <BM_USB_RX_BIO_START+0x834>
+ 6f0:	4305                	li	x6,1
+ 6f2:	00c31333          	sll	x6,x6,x12
+ 6f6:	0066e6b3          	or	x13,x13,x6
+ 6fa:	0605                	addi	x12,x12,1
+ 6fc:	00863293          	sltiu	x5,x12,8
+ 700:	16029b63          	bnez	x5,876 <BM_USB_RX_BIO_START+0x876>
+ 704:	a88d                	j	776 <BM_USB_RX_BIO_START+0x776>
+ 706:	430d                	li	x6,3
+ 708:	00c31333          	sll	x6,x6,x12
+ 70c:	0066e6b3          	or	x13,x13,x6
+ 710:	0609                	addi	x12,x12,2
+ 712:	00863293          	sltiu	x5,x12,8
+ 716:	16029063          	bnez	x5,876 <BM_USB_RX_BIO_START+0x876>
+ 71a:	a8b1                	j	776 <BM_USB_RX_BIO_START+0x776>
+ 71c:	431d                	li	x6,7
+ 71e:	00c31333          	sll	x6,x6,x12
+ 722:	0066e6b3          	or	x13,x13,x6
+ 726:	060d                	addi	x12,x12,3
+ 728:	00863293          	sltiu	x5,x12,8
+ 72c:	14029563          	bnez	x5,876 <BM_USB_RX_BIO_START+0x876>
+ 730:	a099                	j	776 <BM_USB_RX_BIO_START+0x776>
+ 732:	433d                	li	x6,15
+ 734:	00c31333          	sll	x6,x6,x12
+ 738:	0066e6b3          	or	x13,x13,x6
+ 73c:	0611                	addi	x12,x12,4
+ 73e:	00863293          	sltiu	x5,x12,8
+ 742:	12029a63          	bnez	x5,876 <BM_USB_RX_BIO_START+0x876>
+ 746:	a805                	j	776 <BM_USB_RX_BIO_START+0x776>
+ 748:	437d                	li	x6,31
+ 74a:	00c31333          	sll	x6,x6,x12
+ 74e:	0066e6b3          	or	x13,x13,x6
+ 752:	0615                	addi	x12,x12,5
+ 754:	00863293          	sltiu	x5,x12,8
+ 758:	10029f63          	bnez	x5,876 <BM_USB_RX_BIO_START+0x876>
+ 75c:	a829                	j	776 <BM_USB_RX_BIO_START+0x776>
+ 75e:	03f00313          	li	x6,63
+ 762:	00c31333          	sll	x6,x6,x12
+ 766:	0066e6b3          	or	x13,x13,x6
+ 76a:	0619                	addi	x12,x12,6
+ 76c:	00863293          	sltiu	x5,x12,8
+ 770:	10029363          	bnez	x5,876 <BM_USB_RX_BIO_START+0x876>
+ 774:	a009                	j	776 <BM_USB_RX_BIO_START+0x776>
+ 776:	cf01                	beqz	x14,78e <BM_USB_RX_BIO_START+0x78e>
+ 778:	00d5c3b3          	xor	x7,x11,x13
+ 77c:	0ff3f393          	zext.b	x7,x7
+ 780:	0386                	slli	x7,x7,0x1
+ 782:	938e                	add	x7,x7,x3
+ 784:	0003d383          	lhu	x7,0(x7)
+ 788:	81a1                	srli	x11,x11,0x8
+ 78a:	0075c5b3          	xor	x11,x11,x7
+ 78e:	1661                	addi	x12,x12,-8
+ 790:	0705                	addi	x14,x14,1
+ 792:	00141313          	slli	x6,x8,0x1
+ 796:	04034e63          	bltz	x6,7f2 <BM_USB_RX_BIO_START+0x7f2>
+ 79a:	e62d                	bnez	x12,804 <BM_USB_RX_BIO_START+0x804>
+ 79c:	ffd70393          	addi	x7,x14,-3
+ 7a0:	0603c263          	bltz	x7,804 <BM_USB_RX_BIO_START+0x804>
+ 7a4:	42f2                	lw	x5,28(x2)
+ 7a6:	0002c283          	lbu	x5,0(x5)
+ 7aa:	0882e293          	ori	x5,x5,136
+ 7ae:	0cb00393          	li	x7,203
+ 7b2:	04729963          	bne	x5,x7,804 <BM_USB_RX_BIO_START+0x804>
+ 7b6:	62ad                	lui	x5,0xb
+ 7b8:	0285                	addi	x5,x5,1 # b001 <.Ltmp2+0xa4c9>
+ 7ba:	04559563          	bne	x11,x5,804 <BM_USB_RX_BIO_START+0x804>
+ 7be:	0c800393          	li	x7,200
+ 7c2:	0077cc63          	blt	x15,x7,7da <BM_USB_RX_BIO_START+0x7da>
+ 7c6:	82fe                	mv	x5,idclk
+ 7c8:	00f783b3          	add	x7,x15,x15
+ 7cc:	93be                	add	x7,x7,x15
+ 7ce:	93be                	add	x7,x7,x15
+ 7d0:	837e                	mv	x6,idclk
+ 7d2:	40530333          	sub	x6,x6,x5
+ 7d6:	fe734de3          	blt	x6,x7,7d0 <BM_USB_RX_BIO_START+0x7d0>
+ 7da:	6331                	lui	x6,0xc
+ 7dc:	8e1a                	mv	evset,x6
+ 7de:	82fa                	mv	x5,evwait
+ 7e0:	02ca                	slli	x5,x5,0x12
+ 7e2:	0002d863          	bgez	x5,7f2 <BM_USB_RX_BIO_START+0x7f2>
+ 7e6:	00c4a283          	lw	x5,12(x9)
+ 7ea:	0012e293          	ori	x5,x5,1
+ 7ee:	0054a623          	sw	x5,12(x9)
+ 7f2:	00d50023          	sb	x13,0(x10)
+ 7f6:	0505                	addi	x10,x10,1
+ 7f8:	82a1                	srli	x13,x13,0x8
+ 7fa:	c098                	sw	x14,0(x9)
+ 7fc:	c0d0                	sw	x12,4(x9)
+ 7fe:	c48c                	sw	x11,8(x9)
+ 800:	d09c                	sw	x15,32(x9)
+ 802:	aa11                	j	916 <BM_USB_RX_BIO_START+0x916>
+ 804:	83fa                	mv	x7,evwait
+ 806:	03ca                	slli	x7,x7,0x12
+ 808:	fe03d5e3          	bgez	x7,7f2 <BM_USB_RX_BIO_START+0x7f2>
+ 80c:	00c4a383          	lw	x7,12(x9)
+ 810:	0013e393          	ori	x7,x7,1
+ 814:	0074a623          	sw	x7,12(x9)
+ 818:	6311                	lui	x6,0x4
+ 81a:	8e1a                	mv	evset,x6
+ 81c:	bfd9                	j	7f2 <BM_USB_RX_BIO_START+0x7f2>
+ 81e:	44b2                	lw	x9,12(x2)
+ 820:	00c4a383          	lw	x7,12(x9)
+ 824:	0083e393          	ori	x7,x7,8
+ 828:	0074a623          	sw	x7,12(x9)
+ 82c:	82ca                	mv	x5,fifo2
+ 82e:	0002ca63          	bltz	x5,842 <BM_USB_RX_BIO_START+0x842>
+ 832:	bfed                	j	82c <BM_USB_RX_BIO_START+0x82c>
+ 834:	00c4a383          	lw	x7,12(x9)
+ 838:	0083e393          	ori	x7,x7,8
+ 83c:	0074a623          	sw	x7,12(x9)
+ 840:	a86d                	j	8fa <BM_USB_RX_BIO_START+0x8fa>
+ 842:	00229393          	slli	x7,x5,0x2
+ 846:	0023d393          	srli	x7,x7,0x2
+ 84a:	0074ae23          	sw	x7,28(x9)
+ 84e:	a075                	j	8fa <BM_USB_RX_BIO_START+0x8fa>
+ 850:	44b2                	lw	x9,12(x2)
+ 852:	00c4a383          	lw	x7,12(x9)
+ 856:	2003e393          	ori	x7,x7,512
+ 85a:	0074a623          	sw	x7,12(x9)
+ 85e:	00229393          	slli	x7,x5,0x2
+ 862:	0023d393          	srli	x7,x7,0x2
+ 866:	0074ae23          	sw	x7,28(x9)
+ 86a:	65c1                	lui	x11,0x10
+ 86c:	15fd                	addi	x11,x11,-1 # ffff <.Ltmp2+0xf4c7>
+ 86e:	4601                	li	x12,0
+ 870:	4681                	li	x13,0
+ 872:	4701                	li	x14,0
+ 874:	a059                	j	8fa <BM_USB_RX_BIO_START+0x8fa>
+ 876:	00141313          	slli	x6,x8,0x1
+ 87a:	06034b63          	bltz	x6,8f0 <BM_USB_RX_BIO_START+0x8f0>
+ 87e:	6331                	lui	x6,0xc
+ 880:	ee21                	bnez	x12,8d8 <BM_USB_RX_BIO_START+0x8d8>
+ 882:	ffd70393          	addi	x7,x14,-3
+ 886:	0403c963          	bltz	x7,8d8 <BM_USB_RX_BIO_START+0x8d8>
+ 88a:	8d19                	sub	x10,x10,x14
+ 88c:	00054503          	lbu	x10,0(x10)
+ 890:	08856513          	ori	x10,x10,136
+ 894:	0cb00393          	li	x7,203
+ 898:	04751063          	bne	x10,x7,8d8 <BM_USB_RX_BIO_START+0x8d8>
+ 89c:	652d                	lui	x10,0xb
+ 89e:	0505                	addi	x10,x10,1 # b001 <.Ltmp2+0xa4c9>
+ 8a0:	02a59c63          	bne	x11,x10,8d8 <BM_USB_RX_BIO_START+0x8d8>
+ 8a4:	0c800393          	li	x7,200
+ 8a8:	0077cc63          	blt	x15,x7,8c0 <BM_USB_RX_BIO_START+0x8c0>
+ 8ac:	82fe                	mv	x5,idclk
+ 8ae:	00f783b3          	add	x7,x15,x15
+ 8b2:	93be                	add	x7,x7,x15
+ 8b4:	93be                	add	x7,x7,x15
+ 8b6:	857e                	mv	x10,idclk
+ 8b8:	40550533          	sub	x10,x10,x5
+ 8bc:	fe754de3          	blt	x10,x7,8b6 <BM_USB_RX_BIO_START+0x8b6>
+ 8c0:	8e1a                	mv	evset,x6
+ 8c2:	82fa                	mv	x5,evwait
+ 8c4:	02ca                	slli	x5,x5,0x12
+ 8c6:	0202d563          	bgez	x5,8f0 <BM_USB_RX_BIO_START+0x8f0>
+ 8ca:	00c4a283          	lw	x5,12(x9)
+ 8ce:	0012e293          	ori	x5,x5,1
+ 8d2:	0054a623          	sw	x5,12(x9)
+ 8d6:	a829                	j	8f0 <BM_USB_RX_BIO_START+0x8f0>
+ 8d8:	83fa                	mv	x7,evwait
+ 8da:	03ca                	slli	x7,x7,0x12
+ 8dc:	0003da63          	bgez	x7,8f0 <BM_USB_RX_BIO_START+0x8f0>
+ 8e0:	00c4a383          	lw	x7,12(x9)
+ 8e4:	0013e393          	ori	x7,x7,1
+ 8e8:	0074a623          	sw	x7,12(x9)
+ 8ec:	6311                	lui	x6,0x4
+ 8ee:	8e1a                	mv	evset,x6
+ 8f0:	c098                	sw	x14,0(x9)
+ 8f2:	c0d0                	sw	x12,4(x9)
+ 8f4:	c48c                	sw	x11,8(x9)
+ 8f6:	d09c                	sw	x15,32(x9)
+ 8f8:	a839                	j	916 <BM_USB_RX_BIO_START+0x916>
+ 8fa:	00141313          	slli	x6,x8,0x1
+ 8fe:	00034863          	bltz	x6,90e <BM_USB_RX_BIO_START+0x90e>
+ 902:	837a                	mv	x6,evwait
+ 904:	034a                	slli	x6,x6,0x12
+ 906:	00035463          	bgez	x6,90e <BM_USB_RX_BIO_START+0x90e>
+ 90a:	6311                	lui	x6,0x4
+ 90c:	8e1a                	mv	evset,x6
+ 90e:	c098                	sw	x14,0(x9)
+ 910:	c0d0                	sw	x12,4(x9)
+ 912:	c48c                	sw	x11,8(x9)
+ 914:	d09c                	sw	x15,32(x9)
+ 916:	4082                	lw	x1,0(x2)
+ 918:	4412                	lw	x8,4(x2)
+ 91a:	44a2                	lw	x9,8(x2)
+ 91c:	41c2                	lw	x3,16(x2)
+ 91e:	6105                	addi	x2,x2,32
+ 920:	8082                	ret
+
+00000922 <__bio_postlink_code_end>:
+ 922:	c0c10000          	.word	0xc0c10000
+ 926:	0140c181          	.word	0x0140c181
+ 92a:	03c0c301          	.word	0x03c0c301
+ 92e:	c2410280          	.word	0xc2410280
+ 932:	06c0c601          	.word	0x06c0c601
+ 936:	c7410780          	.word	0xc7410780
+ 93a:	c5c10500          	.word	0xc5c10500
+ 93e:	0440c481          	.word	0x0440c481
+ 942:	0cc0cc01          	.word	0x0cc0cc01
+ 946:	cd410d80          	.word	0xcd410d80
+ 94a:	cfc10f00          	.word	0xcfc10f00
+ 94e:	0e40ce81          	.word	0x0e40ce81
+ 952:	cac10a00          	.word	0xcac10a00
+ 956:	0b40cb81          	.word	0x0b40cb81
+ 95a:	09c0c901          	.word	0x09c0c901
+ 95e:	c8410880          	.word	0xc8410880
+ 962:	18c0d801          	.word	0x18c0d801
+ 966:	d9411980          	.word	0xd9411980
+ 96a:	dbc11b00          	.word	0xdbc11b00
+ 96e:	1a40da81          	.word	0x1a40da81
+ 972:	dec11e00          	.word	0xdec11e00
+ 976:	1f40df81          	.word	0x1f40df81
+ 97a:	1dc0dd01          	.word	0x1dc0dd01
+ 97e:	dc411c80          	.word	0xdc411c80
+ 982:	d4c11400          	.word	0xd4c11400
+ 986:	1540d581          	.word	0x1540d581
+ 98a:	17c0d701          	.word	0x17c0d701
+ 98e:	d6411680          	.word	0xd6411680
+ 992:	12c0d201          	.word	0x12c0d201
+ 996:	d3411380          	.word	0xd3411380
+ 99a:	d1c11100          	.word	0xd1c11100
+ 99e:	1040d081          	.word	0x1040d081
+ 9a2:	30c0f001          	.word	0x30c0f001
+ 9a6:	f1413180          	.word	0xf1413180
+ 9aa:	f3c13300          	.word	0xf3c13300
+ 9ae:	3240f281          	.word	0x3240f281
+ 9b2:	f6c13600          	.word	0xf6c13600
+ 9b6:	3740f781          	.word	0x3740f781
+ 9ba:	35c0f501          	.word	0x35c0f501
+ 9be:	f4413480          	.word	0xf4413480
+ 9c2:	fcc13c00          	.word	0xfcc13c00
+ 9c6:	3d40fd81          	.word	0x3d40fd81
+ 9ca:	3fc0ff01          	.word	0x3fc0ff01
+ 9ce:	fe413e80          	.word	0xfe413e80
+ 9d2:	3ac0fa01          	.word	0x3ac0fa01
+ 9d6:	fb413b80          	.word	0xfb413b80
+ 9da:	f9c13900          	.word	0xf9c13900
+ 9de:	3840f881          	.word	0x3840f881
+ 9e2:	e8c12800          	.word	0xe8c12800
+ 9e6:	2940e981          	.word	0x2940e981
+ 9ea:	2bc0eb01          	.word	0x2bc0eb01
+ 9ee:	ea412a80          	.word	0xea412a80
+ 9f2:	2ec0ee01          	.word	0x2ec0ee01
+ 9f6:	ef412f80          	.word	0xef412f80
+ 9fa:	edc12d00          	.word	0xedc12d00
+ 9fe:	2c40ec81          	.word	0x2c40ec81
+ a02:	24c0e401          	.word	0x24c0e401
+ a06:	e5412580          	.word	0xe5412580
+ a0a:	e7c12700          	.word	0xe7c12700
+ a0e:	2640e681          	.word	0x2640e681
+ a12:	e2c12200          	.word	0xe2c12200
+ a16:	2340e381          	.word	0x2340e381
+ a1a:	21c0e101          	.word	0x21c0e101
+ a1e:	e0412080          	.word	0xe0412080
+ a22:	60c0a001          	.word	0x60c0a001
+ a26:	a1416180          	.word	0xa1416180
+ a2a:	a3c16300          	.word	0xa3c16300
+ a2e:	6240a281          	.word	0x6240a281
+ a32:	a6c16600          	.word	0xa6c16600
+ a36:	6740a781          	.word	0x6740a781
+ a3a:	65c0a501          	.word	0x65c0a501
+ a3e:	a4416480          	.word	0xa4416480
+ a42:	acc16c00          	.word	0xacc16c00
+ a46:	6d40ad81          	.word	0x6d40ad81
+ a4a:	6fc0af01          	.word	0x6fc0af01
+ a4e:	ae416e80          	.word	0xae416e80
+ a52:	6ac0aa01          	.word	0x6ac0aa01
+ a56:	ab416b80          	.word	0xab416b80
+ a5a:	a9c16900          	.word	0xa9c16900
+ a5e:	6840a881          	.word	0x6840a881
+ a62:	b8c17800          	.word	0xb8c17800
+ a66:	7940b981          	.word	0x7940b981
+ a6a:	7bc0bb01          	.word	0x7bc0bb01
+ a6e:	ba417a80          	.word	0xba417a80
+ a72:	7ec0be01          	.word	0x7ec0be01
+ a76:	bf417f80          	.word	0xbf417f80
+ a7a:	bdc17d00          	.word	0xbdc17d00
+ a7e:	7c40bc81          	.word	0x7c40bc81
+ a82:	74c0b401          	.word	0x74c0b401
+ a86:	b5417580          	.word	0xb5417580
+ a8a:	b7c17700          	.word	0xb7c17700
+ a8e:	7640b681          	.word	0x7640b681
+ a92:	b2c17200          	.word	0xb2c17200
+ a96:	7340b381          	.word	0x7340b381
+ a9a:	71c0b101          	.word	0x71c0b101
+ a9e:	b0417080          	.word	0xb0417080
+ aa2:	90c15000          	.word	0x90c15000
+ aa6:	51409181          	.word	0x51409181
+ aaa:	53c09301          	.word	0x53c09301
+ aae:	92415280          	.word	0x92415280
+ ab2:	56c09601          	.word	0x56c09601
+ ab6:	97415780          	.word	0x97415780
+ aba:	95c15500          	.word	0x95c15500
+ abe:	54409481          	.word	0x54409481
+ ac2:	5cc09c01          	.word	0x5cc09c01
+ ac6:	9d415d80          	.word	0x9d415d80
+ aca:	9fc15f00          	.word	0x9fc15f00
+ ace:	5e409e81          	.word	0x5e409e81
+ ad2:	9ac15a00          	.word	0x9ac15a00
+ ad6:	5b409b81          	.word	0x5b409b81
+ ada:	59c09901          	.word	0x59c09901
+ ade:	98415880          	.word	0x98415880
+ ae2:	48c08801          	.word	0x48c08801
+ ae6:	89414980          	.word	0x89414980
+ aea:	8bc14b00          	.word	0x8bc14b00
+ aee:	4a408a81          	.word	0x4a408a81
+ af2:	8ec14e00          	.word	0x8ec14e00
+ af6:	4f408f81          	.word	0x4f408f81
+ afa:	4dc08d01          	.word	0x4dc08d01
+ afe:	8c414c80          	.word	0x8c414c80
+ b02:	84c14400          	.word	0x84c14400
+ b06:	45408581          	.word	0x45408581
+ b0a:	47c08701          	.word	0x47c08701
+ b0e:	86414680          	.word	0x86414680
+ b12:	42c08201          	.word	0x42c08201
+ b16:	83414380          	.word	0x83414380
+ b1a:	81c14100          	.word	0x81c14100
+ b1e:	40408081          	.word	0x40408081
+
+00000b22 <.Ltmp30>:
+ b22:	13051600          	.word	0x13051600
+ b26:	190f1c0a          	.word	0x190f1c0a
+ b2a:	07110214          	.word	0x07110214
+ b2e:	0d1b081e          	.word	0x0d1b081e
+ b32:	00130001          	.word	0x00130001
+	...
+
+00000b38 <.Ltmp2>:
+	...
