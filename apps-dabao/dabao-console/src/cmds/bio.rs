@@ -26,7 +26,7 @@ const CHUNK_INDEX_BYTES: usize = 2;
 const CHUNK_CRC_BYTES: usize = 4;
 /// Total decoded wire size per chunk.
 const CHUNK_WIRE_SIZE: usize = CHUNK_INDEX_BYTES + CHUNK_DATA_SIZE + CHUNK_CRC_BYTES; // 70
-/// Size of BIO memory in 32-bit words
+/// Bytes in the persistent BIO program slot.
 const BIO_MEM_BYTES: usize = 0xf00;
 const NUM_CHUNKS: usize = BIO_MEM_BYTES / CHUNK_DATA_SIZE;
 /// These pins avoid unconnected I/O, I/Os tied to other functions, and the console UART.
@@ -36,6 +36,19 @@ const VALID_CODE: [u8; 32] = {
     b[0] = 1;
     b
 };
+
+// The single image slot cannot retain the previous program through a partial overwrite.
+const WRITING_CODE: [u8; 32] = {
+    let mut b = [0; 32];
+    b[1] = 1;
+    b
+};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum UploadEnd {
+    Pad,
+    Chunk(usize),
+}
 
 // -- Command state -------------------------------------------------------------
 fn check_pins(pins: &mut Vec<u8>) {
@@ -51,15 +64,11 @@ pub struct BioLoader {
 
     /// How many distinct chunk slots are currently filled.
     received_count: usize,
+    /// A lost completion reply can be replayed until the next upload starts.
+    committed: Option<UploadEnd>,
 
-    /// BIO clock config
-    target_freq: u32,
-
-    /// Pins used by this BIO
+    /// Dynamic pins currently owned, including reservations retained for cleanup.
     pin_spec: Vec<u8>,
-
-    /// Actual code
-    code: Option<[u8; BIO_MEM_BYTES]>,
 
     store: Keystore,
 
@@ -76,19 +85,6 @@ impl BioLoader {
         let xns = xous_names::XousNames::new().unwrap();
         let keystore = Keystore::new(&xns);
 
-        // check if the CODE_VALID key has a valid number; if not, this is a factory new
-        // part and the parameters need initialization
-        let erase_check = keystore.read_app_key(APP_BIO_CODE_VALID).unwrap();
-        if !(erase_check == [0u8; 32] || erase_check == VALID_CODE) {
-            log::info!("Initializing BIO keys to valid initial state");
-            // the key array is uninit, initialize it
-            keystore.write_app_key(APP_BIO_PINS_INDEX, &[0u8; 32]).ok();
-            keystore.write_app_key(APP_BIO_CLK_INDEX, &[0u8; 32]).ok();
-            // instead of writing all 0's to the code space
-            keystore.write_app_key(APP_BIO_CODE_VALID, &[0u8; 32]).ok();
-        }
-
-        // this now happens fairly late in the init due to the gate above
         let mut bio_ss = Bio::new();
         // claim core resource and initialize it
         let resource_grant =
@@ -127,9 +123,8 @@ impl BioLoader {
         let mut loader = BioLoader {
             chunks: vec![None; NUM_CHUNKS],
             received_count: 0,
-            target_freq: 700_000_000,
             pin_spec: vec![],
-            code: None,
+            committed: None,
             store: keystore,
             bio_ss,
             _fifo_handle: fifo_handle,
@@ -147,7 +142,86 @@ impl BioLoader {
         loader
     }
 
+    fn pin_mask(&self) -> u32 { self.pin_spec.iter().fold(0, |mask, &pin| mask | (1u32 << pin)) }
+
+    fn release_pins(&mut self) -> Result<(), String> {
+        if self.pin_spec.is_empty() {
+            return Ok(());
+        }
+        // In this HAL, ClearOnly disconnects the zero bits of the IO mux mask.
+        // Keep every grant until the old route is disconnected.
+        let config =
+            IoConfig { mode: IoConfigMode::ClearOnly, mapped: !self.pin_mask(), ..Default::default() };
+        self.bio_ss
+            .setup_io_config(config)
+            .map_err(|e| format!("cannot unmap BIO pins {:?}: {:?}", self.pin_spec, e))?;
+        let claimer = Self::resource_spec().claimer;
+        while let Some(&pin) = self.pin_spec.last() {
+            self.bio_ss
+                .release_dynamic_pin(pin, &claimer)
+                .map_err(|e| format!("cannot release BIO pin {}: {:?}", pin, e))?;
+            self.pin_spec.pop();
+        }
+        Ok(())
+    }
+
+    fn apply_pins(&mut self, pins: &[u8]) -> Result<(), String> {
+        let claimer = Self::resource_spec().claimer;
+        for &pin in pins {
+            self.bio_ss
+                .claim_dynamic_pin(pin, &claimer)
+                .map_err(|e| format!("cannot claim BIO pin {}: {:?}", pin, e))?;
+            self.pin_spec.push(pin);
+        }
+        let mask = self.pin_mask();
+        if mask != 0 {
+            let config = IoConfig { mode: IoConfigMode::SetOnly, mapped: mask, ..Default::default() };
+            self.bio_ss
+                .setup_io_config(config)
+                .map_err(|e| format!("cannot map BIO pins {:?}: {:?}", self.pin_spec, e))?;
+        }
+        Ok(())
+    }
+
+    fn stop_and_release(&mut self) -> Result<(), String> {
+        self.bio_ss.set_core_run_state(&self.resource_grant, false);
+        if self.core_init {
+            let core = self.resource_grant.cores[0];
+            self.bio_ss.de_init_core(core).map_err(|e| format!("cannot deinitialize {:?}: {:?}", core, e))?;
+            self.core_init = false;
+        }
+        self.release_pins()
+    }
+
+    fn write_key(&self, key: usize, value: &[u8; 32], purpose: &str) -> Result<(), String> {
+        self.store
+            .write_app_key(key, value)
+            .map_err(|e| format!("cannot write BIO {} (key {}): {:?}", purpose, key, e))
+    }
+
+    fn saved_image_present(&self) -> Result<bool, String> {
+        let marker = self
+            .store
+            .read_app_key(APP_BIO_CODE_VALID)
+            .map_err(|e| format!("cannot read BIO valid flag: {:?}", e))?;
+        if marker == WRITING_CODE {
+            return Err("incomplete saved BIO program; retry the upload".into());
+        }
+        if marker == VALID_CODE {
+            return Ok(true);
+        }
+        if marker != [0; 32] {
+            // Initialize factory keys; mark them empty only after both settings are cleared.
+            self.write_key(APP_BIO_PINS_INDEX, &[0; 32], "pins")?;
+            self.write_key(APP_BIO_CLK_INDEX, &[0; 32], "clock")?;
+            self.write_key(APP_BIO_CODE_VALID, &[0; 32], "valid flag")?;
+        }
+        Ok(false)
+    }
+
     pub fn reload(&mut self) -> Result<(), String> {
+        self.stop_and_release()?;
+        let code_found = self.saved_image_present()?;
         let config = {
             let mut clk_buf = [0u8; 4];
             let clk_slice = self
@@ -155,12 +229,10 @@ impl BioLoader {
                 .read_app_key(APP_BIO_CLK_INDEX)
                 .map_err(|_| "Couldn't read keystore".to_string())?;
             clk_buf.copy_from_slice(&clk_slice[..4]);
-            self.target_freq = 350_000_000;
             if clk_buf != [0u8; 4] {
                 let target_freq = u32::from_le_bytes(clk_buf);
                 if target_freq > 0 && target_freq <= 350_000_000 {
                     log::info!("target_freq {}", target_freq);
-                    self.target_freq = target_freq;
                     CoreConfig { clock_mode: bao1x_api::bio::ClockMode::TargetFreqInt(target_freq) }
                 } else {
                     CoreConfig { clock_mode: bao1x_api::bio::ClockMode::TargetFreqInt(350_000_000) }
@@ -169,43 +241,25 @@ impl BioLoader {
                 CoreConfig { clock_mode: bao1x_api::bio::ClockMode::TargetFreqInt(350_000_000) }
             }
         };
-        // release any claimed pins
-        let mut io_config = IoConfig::default();
-        for pin in &self.pin_spec {
-            self.bio_ss.release_dynamic_pin(*pin, &BioLoader::resource_spec().claimer).ok();
-            io_config.mapped |= 1 << (*pin as u32);
-        }
-        if io_config.mapped != 0 {
-            io_config.mode = IoConfigMode::ClearOnly;
-            io_config.mapped = !io_config.mapped;
-            self.bio_ss.setup_io_config(io_config).ok();
-        }
-        // now init a new set of pins
         let mut pin_spec = self
             .store
             .read_app_key(APP_BIO_PINS_INDEX)
             .map_err(|_| "Couldn't read keystore".to_string())?
             .to_vec();
 
-        let mut code_buf = [0u8; 0xf00];
-        let code_found =
-            self.store.read_app_key(APP_BIO_CODE_VALID).map_err(|_| "Couldn't read keystore".to_string())?[0]
-                != 0;
-        for (fetch_index, chunk) in APP_BIO_CODE_INDICES.zip(code_buf.chunks_mut(32)) {
-            chunk.copy_from_slice(
-                &self
-                    .store
-                    .read_app_key(fetch_index as usize)
-                    .map_err(|_| "Couldn't read keystore".to_string())?,
-            );
+        let mut code_buf = [0u8; BIO_MEM_BYTES];
+        if code_found {
+            for (key, word) in APP_BIO_CODE_INDICES.zip(code_buf.chunks_mut(32)) {
+                word.copy_from_slice(
+                    &self
+                        .store
+                        .read_app_key(key)
+                        .map_err(|e| format!("cannot read BIO code key {}: {:?}", key, e))?,
+                );
+            }
         }
-
         if code_found && code_buf.iter().any(|&b| b != 0) {
             log::info!("code: {:x?}", &code_buf[..16]);
-            if self.core_init {
-                self.bio_ss.de_init_core(self.resource_grant.cores[0]).ok();
-                self.core_init = false;
-            }
             let actual_freq = self
                 .bio_ss
                 .init_core(self.resource_grant.cores[0], (&code_buf, None), config)
@@ -217,71 +271,55 @@ impl BioLoader {
         } else {
             log::info!("No code to load");
         }
-        self.code = Some(code_buf);
 
         check_pins(&mut pin_spec);
         log::info!("Finalized pin spec {:?}", pin_spec);
-        let mut io_config = IoConfig::default();
-        for pin in &pin_spec {
-            log::info!("Claiming pin {}", *pin);
-            // claim pin resource - this only claims the resource, it does not configure it
-            self.bio_ss
-                .claim_dynamic_pin(*pin, &BioLoader::resource_spec().claimer)
-                .map_err(|_| "can't claim pin".to_string())?;
-            // now configure the claimed resource
-            io_config.mapped |= 1 << (*pin as u32);
+        if let Err(error) = self.apply_pins(&pin_spec) {
+            return Err(match self.release_pins() {
+                Ok(()) => error,
+                Err(cleanup) => format!("{}; cleanup failed: {}", error, cleanup),
+            });
         }
-        if io_config.mapped != 0 {
-            io_config.mode = IoConfigMode::SetOnly;
-            log::info!("Map pin mask {:x}", io_config.mapped);
-            self.bio_ss.setup_io_config(io_config).ok();
-        }
-        self.pin_spec = pin_spec;
-
-        if code_found {
-            log::info!("Set core to run {:?}", self.resource_grant);
+        if self.core_init {
             self.bio_ss.set_core_run_state(&self.resource_grant, true);
-        } else {
-            log::info!("Set core to halt {:?}", self.resource_grant);
-            self.bio_ss.set_core_run_state(&self.resource_grant, false);
         }
         Ok(())
     }
 
-    /// Return true when every chunk slot is filled.
-    pub fn is_complete(&self) -> bool { self.received_count == NUM_CHUNKS }
-
-    /// Assemble all received chunks into a `[u8; 0xf00]` code chunk.
-    /// Panics if `is_complete()` is false - caller should check first.
-    pub fn to_code(&self) -> [u8; BIO_MEM_BYTES] {
-        assert!(self.is_complete(), "code not yet complete");
-        let mut code = [0u8; BIO_MEM_BYTES];
-        for (chunk_idx, slot) in self.chunks.iter().enumerate() {
-            let data = slot.as_ref().unwrap();
-            let word_base = chunk_idx * CHUNK_DATA_SIZE;
-            code[word_base..word_base + CHUNK_DATA_SIZE].copy_from_slice(data);
-        }
-        code
-    }
-
-    /// Reset all state in the holding buffer (not to be confused with clearing the PDDB stored data)
-    pub fn clear(&mut self) {
-        for slot in self.chunks.iter_mut() {
-            *slot = None;
-        }
+    fn reset_upload(&mut self) {
+        self.chunks.fill(None);
         self.received_count = 0;
+        self.committed = None;
     }
 
-    /// Persist the assembled code to PDDB, clear in-memory state, and signal
-    /// a reload. Called both from the normal last-chunk path and from `pad`.
-    fn commit(&mut self) -> &'static str {
-        let code = self.to_code();
-        for (i, chunk) in APP_BIO_CODE_INDICES.zip(code.chunks(32)) {
-            self.store.write_app_key(i, chunk.try_into().unwrap()).unwrap();
+    fn commit(&mut self, end: UploadEnd) -> Result<(), String> {
+        if self.received_count == 0 {
+            return Err("no BIO chunks received".into());
         }
-        self.store.write_app_key(APP_BIO_CODE_VALID, &VALID_CODE).ok();
-        self.clear(); // clears the holding buffer for incoming code
-        "SUCCESS"
+        if let Some(i) = self.chunks[..self.received_count].iter().position(Option::is_none) {
+            return Err(format!("missing BIO chunk {}", i));
+        }
+        // Mark the image unbootable before the first code write. Keep received chunks
+        // on every failure so the same terminal command can retry the complete save.
+        self.write_key(APP_BIO_CODE_VALID, &WRITING_CODE, "in-progress flag")?;
+        for (n, key) in APP_BIO_CODE_INDICES.enumerate() {
+            let mut word = [0; 32];
+            if let Some(chunk) = &self.chunks[n / 2] {
+                let start = (n % 2) * 32;
+                word.copy_from_slice(&chunk[start..start + 32]);
+            }
+            self.write_key(key, &word, "code")?;
+        }
+        self.write_key(APP_BIO_CODE_VALID, &VALID_CODE, "valid flag")?;
+        self.committed = Some(end);
+        Ok(())
+    }
+
+    fn commit_reply(&mut self, end: UploadEnd) -> String {
+        match self.commit(end) {
+            Ok(()) => "SUCCESS".into(),
+            Err(reason) => format!("ERR {}", reason),
+        }
     }
 }
 
@@ -299,21 +337,13 @@ impl Resources for BioLoader {
 
 impl Drop for BioLoader {
     fn drop(&mut self) {
-        for &core in self.resource_grant.cores.iter() {
-            self.bio_ss.de_init_core(core).unwrap();
+        if let Err(error) = self.stop_and_release() {
+            log::error!("BIO loader cleanup failed: {}", error);
+            return;
         }
-        self.core_init = false;
-        let mut io_config = IoConfig::default();
-        for pin in &self.pin_spec {
-            self.bio_ss.release_dynamic_pin(*pin, &BioLoader::resource_spec().claimer).ok();
-            io_config.mapped |= 1 << (*pin as u32);
+        if let Err(error) = self.bio_ss.release_resources(self.resource_grant.grant_id) {
+            log::error!("Cannot release BIO loader grant: {:?}", error);
         }
-        if io_config.mapped != 0 {
-            io_config.mode = IoConfigMode::ClearOnly;
-            io_config.mapped = !io_config.mapped;
-            self.bio_ss.setup_io_config(io_config).unwrap();
-        }
-        self.bio_ss.release_resources(self.resource_grant.grant_id).unwrap();
     }
 }
 
@@ -326,6 +356,7 @@ impl<'a> ShellCmdApi<'a> for BioLoader {
         let mut ret = String::new();
 
         if args == "ready" {
+            self.reset_upload(); // bio-loader starts each transfer with this handshake
             env.echo.store(false, std::sync::atomic::Ordering::SeqCst);
             write!(ret, "OK").unwrap();
             return Ok(Some(ret));
@@ -345,30 +376,16 @@ impl<'a> ShellCmdApi<'a> for BioLoader {
 
         if args == "clear" {
             env.echo.store(true, std::sync::atomic::Ordering::SeqCst);
-            self.clear();
-            self.store.write_app_key(APP_BIO_PINS_INDEX, &[0u8; 32]).ok();
-            self.store.write_app_key(APP_BIO_CLK_INDEX, &[0u8; 32]).ok();
-            // instead of writing all 0's to the code space
-            self.store.write_app_key(APP_BIO_CODE_VALID, &[0u8; 32]).ok();
-
-            for &core in self.resource_grant.cores.iter() {
-                self.bio_ss.de_init_core(core).unwrap();
+            if let Err(error) = self.stop_and_release() {
+                return Ok(Some(format!("ERR {}", error)));
             }
-            self.core_init = false;
-            let mut io_config = IoConfig::default();
-            for pin in &self.pin_spec {
-                self.bio_ss.release_dynamic_pin(*pin, &BioLoader::resource_spec().claimer).ok();
-                io_config.mapped |= 1 << (*pin as u32);
+            self.reset_upload();
+            // Invalidate the saved image first so boot cannot use a half-cleared configuration.
+            for key in [APP_BIO_CODE_VALID, APP_BIO_PINS_INDEX, APP_BIO_CLK_INDEX] {
+                if let Err(error) = self.store.write_app_key(key, &[0u8; 32]) {
+                    return Ok(Some(format!("ERR cannot clear BIO key {}: {:?}", key, error)));
+                }
             }
-            if io_config.mapped != 0 {
-                io_config.mode = IoConfigMode::ClearOnly;
-                io_config.mapped = !io_config.mapped;
-                self.bio_ss.setup_io_config(io_config).unwrap();
-            }
-            self.pin_spec = vec![];
-            // don't release this - we still "own" it just in case we get new code uploaded
-            // self.bio_ss.release_resources(self.resource_grant.grant_id).unwrap();
-
             write!(ret, "CLEAR").unwrap();
             return Ok(Some(ret));
         }
@@ -387,9 +404,8 @@ impl<'a> ShellCmdApi<'a> for BioLoader {
                 for (i, p) in pins.iter().enumerate() {
                     pin_list[i] = *p;
                 }
-                if let Err(e) = self.store.write_app_key(APP_BIO_PINS_INDEX, &pin_list) {
-                    write!(ret, "Write failure: {:?}", e).ok();
-                    return Ok(Some(ret));
+                if let Err(e) = self.write_key(APP_BIO_PINS_INDEX, &pin_list, "pins") {
+                    return Ok(Some(format!("ERR {}", e)));
                 }
                 log::info!("Set pin spec of {:x?}", pin_list);
             }
@@ -403,9 +419,8 @@ impl<'a> ShellCmdApi<'a> for BioLoader {
                 if let Ok(clk) = u32::from_str_radix(arg_list[1], 10) {
                     let mut clk_bytes = [0u8; 32];
                     clk_bytes[..4].copy_from_slice(&clk.to_le_bytes());
-                    if let Err(e) = self.store.write_app_key(APP_BIO_CLK_INDEX, &clk_bytes) {
-                        write!(ret, "Write failure: {:?}", e).ok();
-                        return Ok(Some(ret));
+                    if let Err(e) = self.write_key(APP_BIO_CLK_INDEX, &clk_bytes, "clock") {
+                        return Ok(Some(format!("ERR {}", e)));
                     }
                 }
             }
@@ -421,7 +436,7 @@ impl<'a> ShellCmdApi<'a> for BioLoader {
                     return Ok(Some(ret));
                 }
                 Err(e) => {
-                    write!(ret, "ERR {:?}", e).unwrap();
+                    write!(ret, "ERR {}", e).unwrap();
                     return Ok(Some(ret));
                 }
             }
@@ -497,21 +512,10 @@ impl<'a> ShellCmdApi<'a> for BioLoader {
 
         if args == "pad" {
             env.echo.store(true, std::sync::atomic::Ordering::SeqCst);
-            // Zero-fill every slot not yet received, then commit.
-            // This allows the host to send only the chunks that carry real data
-            // and let the device pad the remainder of the 0xf00-byte buffer.
-
-            for slot in self.chunks.iter_mut() {
-                if slot.is_none() {
-                    *slot = Some([0u8; CHUNK_DATA_SIZE]);
-
-                    self.received_count += 1;
-                }
+            if self.committed.is_some() {
+                return Ok(Some("SUCCESS".into()));
             }
-
-            write!(ret, "{}", self.commit()).unwrap();
-
-            return Ok(Some(ret));
+            return Ok(Some(self.commit_reply(UploadEnd::Pad)));
         }
 
         // -- Decode base64 argument --------------------------------------------
@@ -556,6 +560,12 @@ impl<'a> ShellCmdApi<'a> for BioLoader {
         let mut data_arr = [0u8; CHUNK_DATA_SIZE];
         data_arr.copy_from_slice(&decoded[CHUNK_INDEX_BYTES..CHUNK_INDEX_BYTES + CHUNK_DATA_SIZE]);
 
+        if let Some(end) = self.committed {
+            if end == UploadEnd::Chunk(index) && self.chunks[index] == Some(data_arr) {
+                return Ok(Some("SUCCESS".into()));
+            }
+            self.reset_upload();
+        }
         let was_empty = self.chunks[index].is_none();
         self.chunks[index] = Some(data_arr);
         if was_empty {
@@ -563,12 +573,9 @@ impl<'a> ShellCmdApi<'a> for BioLoader {
         }
 
         // -- Reply -------------------------------------------------------------
-        if self.is_complete() {
-            write!(ret, "{}", self.commit()).unwrap();
-        } else {
-            write!(ret, "OK").unwrap();
+        if self.received_count == NUM_CHUNKS {
+            return Ok(Some(self.commit_reply(UploadEnd::Chunk(index))));
         }
-
-        Ok(Some(ret))
+        Ok(Some("OK".into()))
     }
 }
