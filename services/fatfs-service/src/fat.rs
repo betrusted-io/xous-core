@@ -9,23 +9,23 @@
 
 use core::fmt;
 
-use block_device::{BlockDevice, BlockError, BLOCK_SIZE};
+use block_device::{BLOCK_SIZE, BlockDevice, BlockError};
 use fatfs::{Read as FatRead, Seek as FatSeek, SeekFrom as FatSeekFrom, Write as FatWrite};
 
 #[derive(Debug)]
 pub struct StorageError(pub BlockError);
 
 impl fmt::Display for StorageError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.0)
-    }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { write!(f, "{}", self.0) }
 }
 
 impl fatfs::IoError for StorageError {
     fn is_interrupted(&self) -> bool { false }
+
     fn new_unexpected_eof_error() -> Self {
         StorageError(BlockError::Io("unexpected end of FAT storage".to_string()))
     }
+
     fn new_write_zero_error() -> Self {
         StorageError(BlockError::Io("write returned zero bytes".to_string()))
     }
@@ -80,7 +80,8 @@ fn map_fs_error(e: fatfs::Error<StorageError>) -> FatError {
         fatfs::Error::NotFound => FatError::Missing,
         fatfs::Error::AlreadyExists => FatError::AlreadyExists,
         fatfs::Error::DirectoryIsNotEmpty => FatError::DirectoryNotEmpty,
-        fatfs::Error::InvalidInput | fatfs::Error::InvalidFileNameLength
+        fatfs::Error::InvalidInput
+        | fatfs::Error::InvalidFileNameLength
         | fatfs::Error::UnsupportedFileNameCharacter => FatError::InvalidPath,
         fatfs::Error::CorruptedFileSystem => FatError::Corrupted("invalid FAT structures".to_string()),
         fatfs::Error::NotEnoughSpace => FatError::Io("not enough free space".to_string()),
@@ -106,16 +107,12 @@ pub struct BlockStorage<B: BlockDevice> {
 impl<B: BlockDevice> BlockStorage<B> {
     pub fn new(dev: B, base_lba: u64, blocks: u64) -> Result<Self, FatError> {
         if dev.block_size() != BLOCK_SIZE {
-            return Err(FatError::Unsupported(format!("block size {} (want {BLOCK_SIZE})", dev.block_size())));
+            return Err(FatError::Unsupported(format!(
+                "block size {} (want {BLOCK_SIZE})",
+                dev.block_size()
+            )));
         }
-        Ok(Self {
-            dev,
-            base_lba,
-            blocks,
-            pos: 0,
-            cache: [0u8; BLOCK_SIZE],
-            cached_lba: None,
-        })
+        Ok(Self { dev, base_lba, blocks, pos: 0, cache: [0u8; BLOCK_SIZE], cached_lba: None })
     }
 
     fn byte_len(&self) -> u64 { self.blocks.saturating_mul(BLOCK_SIZE as u64) }
@@ -125,9 +122,7 @@ impl<B: BlockDevice> BlockStorage<B> {
             if rel_lba >= self.blocks {
                 return Err(StorageError(BlockError::OutOfRange));
             }
-            self.dev
-                .read_block(self.base_lba + rel_lba, &mut self.cache)
-                .map_err(StorageError)?;
+            self.dev.read_block(self.base_lba + rel_lba, &mut self.cache).map_err(StorageError)?;
             self.cached_lba = Some(rel_lba);
         }
         Ok(())
@@ -179,9 +174,7 @@ impl<B: BlockDevice> FatWrite for BlockStorage<B> {
                 self.load_sector(rel_lba)?;
             }
             self.cache[off..off + chunk].copy_from_slice(&buf[done..done + chunk]);
-            self.dev
-                .write_block(self.base_lba + rel_lba, &self.cache)
-                .map_err(StorageError)?;
+            self.dev.write_block(self.base_lba + rel_lba, &self.cache).map_err(StorageError)?;
             self.cached_lba = Some(rel_lba);
             done += chunk;
             self.pos += chunk as u64;
@@ -294,12 +287,10 @@ fn find_gpt_fat_partition<B: BlockDevice>(
     dev: &B,
     total_blocks: u64,
 ) -> Result<Option<(u64, u64)>, FatError> {
-    const EFI_SYSTEM: [u8; 16] = [
-        0x28, 0x73, 0x2A, 0xC1, 0x1D, 0xF8, 0xD2, 0x11, 0xBA, 0x4B, 0x00, 0xA0, 0xC9, 0x3E, 0xC9, 0x3B,
-    ];
-    const MS_BASIC_DATA: [u8; 16] = [
-        0xA2, 0xA0, 0xD0, 0xEB, 0xE5, 0xB9, 0x33, 0x44, 0x87, 0xC0, 0x68, 0xB6, 0xB7, 0x26, 0x99, 0xC7,
-    ];
+    const EFI_SYSTEM: [u8; 16] =
+        [0x28, 0x73, 0x2A, 0xC1, 0x1D, 0xF8, 0xD2, 0x11, 0xBA, 0x4B, 0x00, 0xA0, 0xC9, 0x3E, 0xC9, 0x3B];
+    const MS_BASIC_DATA: [u8; 16] =
+        [0xA2, 0xA0, 0xD0, 0xEB, 0xE5, 0xB9, 0x33, 0x44, 0x87, 0xC0, 0x68, 0xB6, 0xB7, 0x26, 0x99, 0xC7];
     let mut hdr = [0u8; BLOCK_SIZE];
     if total_blocks < 2 {
         return Ok(None);
@@ -315,7 +306,8 @@ fn find_gpt_fat_partition<B: BlockDevice>(
     let entry_lba = u64::from_le_bytes(hdr[72..80].try_into().unwrap());
     let entry_count = u32::from_le_bytes(hdr[80..84].try_into().unwrap()) as usize;
     let entry_size = u32::from_le_bytes(hdr[84..88].try_into().unwrap()) as usize;
-    if entry_lba == 0 || entry_size < 128 || entry_size > BLOCK_SIZE || entry_count == 0 || entry_count > 4096 {
+    if entry_lba == 0 || entry_size < 128 || entry_size > BLOCK_SIZE || entry_count == 0 || entry_count > 4096
+    {
         return Err(FatError::Corrupted("invalid GPT partition table".to_string()));
     }
     let per_block = BLOCK_SIZE / entry_size;
@@ -373,7 +365,10 @@ pub struct FatVolume<B: BlockDevice> {
 impl<B: BlockDevice> FatVolume<B> {
     pub fn open(dev: B, writable: bool) -> Result<Self, FatError> {
         if dev.block_size() != BLOCK_SIZE {
-            return Err(FatError::Unsupported(format!("block size {} (want {BLOCK_SIZE})", dev.block_size())));
+            return Err(FatError::Unsupported(format!(
+                "block size {} (want {BLOCK_SIZE})",
+                dev.block_size()
+            )));
         }
         let total_blocks = dev.block_count();
         if total_blocks < 2 {
@@ -399,7 +394,12 @@ impl<B: BlockDevice> FatVolume<B> {
                 for i in 0..4 {
                     let off = 446 + i * 16;
                     let ptype = block0[off + 4];
-                    let lba = u32::from_le_bytes([block0[off + 8], block0[off + 9], block0[off + 10], block0[off + 11]]) as u64;
+                    let lba = u32::from_le_bytes([
+                        block0[off + 8],
+                        block0[off + 9],
+                        block0[off + 10],
+                        block0[off + 11],
+                    ]) as u64;
                     let sectors = u32::from_le_bytes([
                         block0[off + 12],
                         block0[off + 13],
@@ -413,10 +413,8 @@ impl<B: BlockDevice> FatVolume<B> {
                         }
                     }
                 }
-                let (lba, sectors) = chosen.map_or_else(
-                    || Err(FatError::Unsupported("no FAT partition in MBR".to_string())),
-                    Ok,
-                )?;
+                let (lba, sectors) = chosen
+                    .map_or_else(|| Err(FatError::Unsupported("no FAT partition in MBR".to_string())), Ok)?;
                 (true, "MBR", lba, sectors)
             }
         } else {
@@ -490,11 +488,7 @@ impl<B: BlockDevice> FatVolume<B> {
             if name == "." || name == ".." {
                 continue;
             }
-            out.push(DirEntryInfo {
-                name,
-                is_dir: entry.is_dir(),
-                size: entry.len(),
-            });
+            out.push(DirEntryInfo { name, is_dir: entry.is_dir(), size: entry.len() });
         }
         out.sort_by(|a, b| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()));
         Ok(out)
@@ -520,11 +514,7 @@ impl<B: BlockDevice> FatVolume<B> {
     }
 
     fn require_writable(&self) -> Result<(), FatError> {
-        if !self.info.writable {
-            Err(FatError::ReadOnly)
-        } else {
-            Ok(())
-        }
+        if !self.info.writable { Err(FatError::ReadOnly) } else { Ok(()) }
     }
 
     pub fn create_file(&self, path: &str, create_new: bool, truncate: bool) -> Result<u64, FatError> {
@@ -612,9 +602,10 @@ impl<B: BlockDevice> FatVolume<B> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use std::cell::RefCell;
     use std::rc::Rc;
+
+    use super::*;
 
     #[derive(Clone)]
     struct MemoryBlock {
@@ -630,8 +621,11 @@ mod tests {
 
     impl BlockDevice for MemoryBlock {
         fn block_size(&self) -> usize { BLOCK_SIZE }
+
         fn block_count(&self) -> u64 { (self.data.borrow().len() / BLOCK_SIZE) as u64 }
+
         fn is_writable(&self) -> bool { self.writable }
+
         fn read_block(&self, lba: u64, buf: &mut [u8]) -> Result<(), BlockError> {
             if buf.len() != BLOCK_SIZE {
                 return Err(BlockError::Io("bad buffer".to_string()));
@@ -644,6 +638,7 @@ mod tests {
             buf.copy_from_slice(&d[start..start + BLOCK_SIZE]);
             Ok(())
         }
+
         fn write_block(&mut self, lba: u64, buf: &[u8]) -> Result<(), BlockError> {
             if !self.writable {
                 return Err(BlockError::ReadOnly);

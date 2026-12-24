@@ -1,7 +1,7 @@
 //! Drive the BIO USB host firmware against bio-sim using cotton-usb-host.
 
 use usb_bao1x_host::buscheck::run_bus_check;
-use usb_bao1x_host::controller::{speed_hz, Bao1xHost};
+use usb_bao1x_host::controller::{Bao1xHost, speed_hz};
 use usb_bao1x_host::demo::run_demo;
 use usb_bao1x_host::proto::PinsConfig;
 use usb_bao1x_host::sim_transport::SimTransport;
@@ -21,26 +21,14 @@ fn parse_pins(s: &str) -> PinsConfig {
     if p.len() != 3 {
         usage();
     }
-    PinsConfig {
-        dp: p[0],
-        dm: p[1],
-        dir: p[2],
-        dir_high: false,
-        inverted: true,
-    }
+    PinsConfig { dp: p[0], dm: p[1], dir: p[2], dir_high: false, inverted: true }
 }
 
 fn main() {
     let mut addr: Option<String> = None;
     let mut speed = UsbSpeed::Full12;
     let mut check = false;
-    let mut pins = PinsConfig {
-        dp: 18,
-        dm: 17,
-        dir: 23,
-        dir_high: false,
-        inverted: true,
-    };
+    let mut pins = PinsConfig { dp: 18, dm: 17, dir: 23, dir_high: false, inverted: true };
     let mut dir_high = false;
     let mut no_invert = false;
     let mut models: Vec<String> = Vec::new();
@@ -96,7 +84,11 @@ fn main() {
     };
     let host = Bao1xHost::new(transport, pins, debug);
     if debug {
-        eprintln!("[host] initial speed {} hz={}", if matches!(speed, UsbSpeed::Full12) { "full" } else { "low" }, speed_hz(speed));
+        eprintln!(
+            "[host] initial speed {} hz={}",
+            if matches!(speed, UsbSpeed::Full12) { "full" } else { "low" },
+            speed_hz(speed)
+        );
     }
     for m in &models {
         let r = host.model_command(m);

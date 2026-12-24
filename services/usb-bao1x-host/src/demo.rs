@@ -1,17 +1,18 @@
 //! Keyboard and mass-storage demonstration using cotton-usb-host.
 
-use crate::controller::{speed_hz, Bao1xHost};
-use crate::proto::boot_report_to_char;
-use crate::transport::BioTransport;
-use cotton_scsi::scsi_transport::DataPhase as ScsiDataPhase;
 use cotton_scsi::ScsiTransport;
+use cotton_scsi::scsi_transport::DataPhase as ScsiDataPhase;
 use cotton_usb_host::device::identify::IdentifyFromDescriptors;
 use cotton_usb_host::host_controller::UsbSpeed;
 use cotton_usb_host::usb_bus::{DeviceEvent, UsbBus};
-use cotton_usb_host_hid::{IdentifyHid, Hid};
 use cotton_usb_host_hid::hid::IdentifyHidType;
+use cotton_usb_host_hid::{Hid, IdentifyHid};
 use cotton_usb_host_msc::{IdentifyMassStorage, MassStorage};
 use futures::StreamExt;
+
+use crate::controller::{Bao1xHost, speed_hz};
+use crate::proto::boot_report_to_char;
+use crate::transport::BioTransport;
 
 fn speed_name(s: UsbSpeed) -> &'static str {
     match s {
@@ -40,10 +41,11 @@ pub fn run_demo<T: BioTransport>(host: &Bao1xHost<T>, initial_speed: UsbSpeed) -
     if line == "SE0" {
         return Err("no device attached".to_string());
     }
-    let actual_speed = host
-        .model_status()
-        .and_then(|m| m.speed_enum())
-        .unwrap_or(if line == "D+" { UsbSpeed::Full12 } else { UsbSpeed::Low1_5 });
+    let actual_speed = host.model_status().and_then(|m| m.speed_enum()).unwrap_or(if line == "D+" {
+        UsbSpeed::Full12
+    } else {
+        UsbSpeed::Low1_5
+    });
     if actual_speed != cur_speed {
         host.set_speed_clock(actual_speed).map_err(|e| format!("switch speed: {e}"))?;
         host.transport().run_cycles(1500);
@@ -78,10 +80,7 @@ pub fn run_demo<T: BioTransport>(host: &Bao1xHost<T>, initial_speed: UsbSpeed) -
         let n = futures::executor::block_on(msc.command(&cmd, ScsiDataPhase::In(&mut sector)))
             .map_err(|e| format!("SCSI READ(10): {e:?}"))?;
         if n != 512 || sector[510] != 0x55 || sector[511] != 0xAA {
-            return Err(format!(
-                "MBR signature wrong: n={} sig={:02x}{:02x}",
-                n, sector[510], sector[511]
-            ));
+            return Err(format!("MBR signature wrong: n={} sig={:02x}{:02x}", n, sector[510], sector[511]));
         }
         let text = std::str::from_utf8(&sector[3..43]).unwrap_or("").trim_end_matches('\0');
         println!(

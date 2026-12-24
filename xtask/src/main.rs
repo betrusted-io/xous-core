@@ -1022,8 +1022,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
             // minimal set of services for app development on a dabao. Need to save space for the app itself!
             let bao_rram_pkgs = if usb_host {
-                ["xous-ticktimer", "keystore", "xous-log", "xous-names", "usb-bao1x", "usb-bao1x-host", "fatfs-service", "bao1x-hal-service"]
-                    .to_vec()
+                [
+                    "xous-ticktimer",
+                    "keystore",
+                    "xous-log",
+                    "xous-names",
+                    "usb-bao1x",
+                    "usb-bao1x-host",
+                    "fatfs-service",
+                    "bao1x-hal-service",
+                ]
+                .to_vec()
             } else {
                 ["xous-ticktimer", "keystore", "xous-log", "xous-names", "usb-bao1x", "bao1x-hal-service"]
                     .to_vec()

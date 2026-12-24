@@ -45,6 +45,4 @@ impl std::fmt::Display for BioError {
 }
 impl std::error::Error for BioError {}
 
-pub fn default_wait() {
-    std::thread::sleep(Duration::from_micros(1));
-}
+pub fn default_wait() { std::thread::sleep(Duration::from_micros(1)); }

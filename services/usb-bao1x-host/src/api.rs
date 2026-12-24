@@ -11,9 +11,8 @@ pub struct HostCommand {
 }
 
 impl HostCommand {
-    pub fn new(cmd: &str) -> Self {
-        Self { cmd: cmd.to_string(), ok: false, text: String::new() }
-    }
+    pub fn new(cmd: &str) -> Self { Self { cmd: cmd.to_string(), ok: false, text: String::new() } }
+
     pub fn reply(ok: bool, text: impl Into<String>) -> Self {
         Self { cmd: String::new(), ok, text: text.into() }
     }

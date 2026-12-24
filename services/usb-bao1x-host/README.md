@@ -45,7 +45,7 @@ simulator. The converter is the canonical copy in
 `../../libs/bio-lib/src/c`; it applies the BIO erratum repairs and emits the
 post-link checks.
 
-* **`bio/usb_edge/main.c` (core 1, 120 bytes)**  
+* **`bio/usb_edge/main.c` (core 1, 120 bytes)**
   A single fixed-clock (fclk) polled edge sampler for both data pins, leaving
   core 2 free. It waits for event bit 22 (set by core 0 after `OP_PINS`),
   builds its two-pin mask from event bits 4:0, and polls with a tight
@@ -59,7 +59,7 @@ post-link checks.
   a skewed K->J transition emits the K->J record with the falling-edge timestamp).
   The host CPU still claims only cores 0, 1 and 3.
 
-* **`bio/usb_rx/main.c` (core 3)**  
+* **`bio/usb_rx/main.c` (core 3)**
   Consumes FIFO2 edge records, recovers the bit period from the SYNC pattern,
   destuffs and deserializes bytes, and validates PID/CRC5/CRC16. It writes
   packet records and STATS records to FIFO3 for the host side (the host parser
@@ -75,7 +75,7 @@ post-link checks.
   promptly when an XFER is not active (or a STATS request is pending), avoiding
   stale FIFO3 records.
 
-* **`bio/usb_host/main.c` (core 0)**  
+* **`bio/usb_host/main.c` (core 0)**
   Implements the host timeline and transmit bit engine at a 700 MHz fclk:
   * a 12 MHz quantum for full speed and 1.5 MHz for low speed;
   * `tx_emit_raw`, a hand-written RISC-V bit-bang loop that must fit inside one
@@ -109,18 +109,18 @@ post-link checks.
 
 `src/` contains:
 
-| File | Role |
-| --- | --- |
-| `proto.rs` | Shared host/BIO wire definitions: FIFO0 command opcodes, PINS bits, STATUS flags, XFER outcomes, FIFO3 record format and packet flags, USB PID/CRC helpers, token/data/handshake packet builders, `PinsConfig`, `Status`, `RxPacket`, `RxStats`, `parse_records`, and HID boot-report-to-ASCII mapping including numeric keypad keys. |
-| `transport.rs` | `BioTransport` trait abstracting the BIO FIFOs, clock, timed waits and optional simulation model commands. |
-| `controller.rs` | `Bao1xHost<T>`: command/reply transport, FIFO3 parsing, and the `cotton_usb_host::HostController` implementation (`control_transfer`, `bulk_in_transfer`, `bulk_out_transfer`, interrupt pipes, device detect). |
-| `buscheck.rs` | Five-step power-on bus check run at service startup and by `usb check`. |
-| `sim_transport.rs` | `SimTransport`: driven TCP socket implementation used by `bin/bio-sim-host.rs`. |
-| `demo.rs` | Simulation demonstration used by `bio-sim-host` (Cotton MSC READ(10) block 0 or HID keyboard typing). |
-| `xous_transport.rs` | Real hardware `XousBioTransport`: claims BIO cores/FIFOs/pins, loads the embedded firmware images, configures clocks/FIFO events/IOX pads, and accesses the mapped FIFO/SFR registers. |
-| `xous_service.rs` | Xous service: startup bus check, IPC command dispatch, `usb check/msc/kbd/stop/status`, Cotton enumeration/drivers, console keyboard injection, and the persistent MSC block-device backend implementing the generic `block-device` `OP_BLOCK` RPC. |
-| `api.rs` | Xous IPC `HostCommand` request/reply and `client_command` helper. |
-| `main.rs` | Xous service entry point (spawns the service thread with a 256 KiB stack). |
+| File                | Role                                                                                                                                                                                                                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `proto.rs`          | Shared host/BIO wire definitions: FIFO0 command opcodes, PINS bits, STATUS flags, XFER outcomes, FIFO3 record format and packet flags, USB PID/CRC helpers, token/data/handshake packet builders, `PinsConfig`, `Status`, `RxPacket`, `RxStats`, `parse_records`, and HID boot-report-to-ASCII mapping including numeric keypad keys. |
+| `transport.rs`      | `BioTransport` trait abstracting the BIO FIFOs, clock, timed waits and optional simulation model commands.                                                                                                                                                                                                                            |
+| `controller.rs`     | `Bao1xHost<T>`: command/reply transport, FIFO3 parsing, and the `cotton_usb_host::HostController` implementation (`control_transfer`, `bulk_in_transfer`, `bulk_out_transfer`, interrupt pipes, device detect).                                                                                                                       |
+| `buscheck.rs`       | Five-step power-on bus check run at service startup and by `usb check`.                                                                                                                                                                                                                                                               |
+| `sim_transport.rs`  | `SimTransport`: driven TCP socket implementation used by `bin/bio-sim-host.rs`.                                                                                                                                                                                                                                                       |
+| `demo.rs`           | Simulation demonstration used by `bio-sim-host` (Cotton MSC READ(10) block 0 or HID keyboard typing).                                                                                                                                                                                                                                 |
+| `xous_transport.rs` | Real hardware `XousBioTransport`: claims BIO cores/FIFOs/pins, loads the embedded firmware images, configures clocks/FIFO events/IOX pads, and accesses the mapped FIFO/SFR registers.                                                                                                                                                |
+| `xous_service.rs`   | Xous service: startup bus check, IPC command dispatch, `usb check/msc/kbd/stop/status`, Cotton enumeration/drivers, console keyboard injection, and the persistent MSC block-device backend implementing the generic `block-device` `OP_BLOCK` RPC.                                                                                   |
+| `api.rs`            | Xous IPC `HostCommand` request/reply and `client_command` helper.                                                                                                                                                                                                                                                                     |
+| `main.rs`           | Xous service entry point (spawns the service thread with a 256 KiB stack).                                                                                                                                                                                                                                                            |
 
 The same `Bao1xHost<T>` is used for hardware and simulation; only the
 `BioTransport` implementation changes. `Bao1xHost` is `Clone` via an `Rc` and
@@ -140,16 +140,16 @@ blocks on IPC receive.
 
 Commands accepted over `OP_COMMAND` (`HostCommand { cmd, ok, text }`):
 
-| Command | Behavior |
-| --- | --- |
-| `usb help` | List supported commands. |
-| `usb check` | Run the verbose 5-step bus check (pin/FIFO/decoder, out-of-band power/DIR/input polarity, attach/speed handoff, reset, D+/D- polarity and GET_DESCRIPTOR). |
-| `usb msc` | Power/enumerate, identify mass storage with Cotton, clear power-on UNIT ATTENTION with TEST UNIT READY/REQUEST SENSE, issue SCSI READ(10) for block 0, print MBR signature/partition info and first 32 bytes, clean up. |
-| `usb kbd` / `usb kbd_start` | Power/enumerate, identify a HID keyboard, configure the interface, request boot protocol + infinite idle, and start polled keyboard injection. On a non-keyboard HID device it reports `ERROR: attached device has no HID keyboard interface`. |
-| `usb stop` / `usb kbd_stop` | Stop keyboard polling, unmount any active block session, and clean up the USB port. |
-| `usb power on` / `usb power off` | Drive the out-of-band device power switch (policy/BMS hook) without involving the BIO. |
-| `usb status` | Report current speed, bus idle line, configured pins, keyboard active flag, block-session state, and BIO debug state. |
-| `usb rawbench [sectors] [rounds]` | Diagnostic raw multi-block MSC benchmark: backs up a scratch region, times READ(10)/WRITE(10), verifies the written data, restores the scratch sectors, and reports KiB/s. Defaults to 64 sectors × 3 rounds (max 2048 sectors total). |
+| Command                           | Behavior                                                                                                                                                                                                                                       |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `usb help`                        | List supported commands.                                                                                                                                                                                                                       |
+| `usb check`                       | Run the verbose 5-step bus check (pin/FIFO/decoder, out-of-band power/DIR/input polarity, attach/speed handoff, reset, D+/D- polarity and GET_DESCRIPTOR).                                                                                     |
+| `usb msc`                         | Power/enumerate, identify mass storage with Cotton, clear power-on UNIT ATTENTION with TEST UNIT READY/REQUEST SENSE, issue SCSI READ(10) for block 0, print MBR signature/partition info and first 32 bytes, clean up.                        |
+| `usb kbd` / `usb kbd_start`       | Power/enumerate, identify a HID keyboard, configure the interface, request boot protocol + infinite idle, and start polled keyboard injection. On a non-keyboard HID device it reports `ERROR: attached device has no HID keyboard interface`. |
+| `usb stop` / `usb kbd_stop`       | Stop keyboard polling, unmount any active block session, and clean up the USB port.                                                                                                                                                            |
+| `usb power on` / `usb power off`  | Drive the out-of-band device power switch (policy/BMS hook) without involving the BIO.                                                                                                                                                         |
+| `usb status`                      | Report current speed, bus idle line, configured pins, keyboard active flag, block-session state, and BIO debug state.                                                                                                                          |
+| `usb rawbench [sectors] [rounds]` | Diagnostic raw multi-block MSC benchmark: backs up a scratch region, times READ(10)/WRITE(10), verifies the written data, restores the scratch sectors, and reports KiB/s. Defaults to 64 sectors × 3 rounds (max 2048 sectors total).         |
 
 Default BIO hardware pins are in `xous_transport.rs`: `D+ = 18 (PC2)`,
 `D- = 17 (PC1)`, `DIR = 23 (PC7)`.  The board fixture's VBUS switch is

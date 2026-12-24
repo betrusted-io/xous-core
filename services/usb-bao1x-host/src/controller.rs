@@ -1,19 +1,21 @@
 //! HostController implementation over the BIO USB host firmware protocol.
 
-use crate::proto::*;
-use crate::transport::{BioError, BioTransport};
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
+use std::future::{Future, ready};
+use std::pin::Pin;
+use std::rc::Rc;
+use std::task::{Context, Poll};
+
 use cotton_usb_host::host_controller::{
     DataPhase, DeviceStatus, HostController, InterruptPacket, TransferExtras, TransferType, UsbError,
     UsbSpeed,
 };
 use cotton_usb_host::wire::SetupPacket;
 use futures::Stream;
-use std::cell::{Cell, RefCell};
-use std::collections::VecDeque;
-use std::future::{ready, Future};
-use std::pin::Pin;
-use std::rc::Rc;
-use std::task::{Context, Poll};
+
+use crate::proto::*;
+use crate::transport::{BioError, BioTransport};
 
 const FIFO_DEPTH: u32 = 8;
 const POLL_CYCLES: u32 = 3500;
@@ -74,6 +76,7 @@ impl ModelStatus {
             None
         }
     }
+
     pub fn speed_enum(&self) -> Option<UsbSpeed> {
         match self.speed.as_str() {
             "full" => Some(UsbSpeed::Full12),
@@ -135,6 +138,7 @@ impl XferReply {
             XferReply::NoEnd(_) => XFER_NO_END,
         }
     }
+
     pub fn packet(&self) -> Option<&RxPacket> {
         match self {
             XferReply::AckWith(p) => Some(p),
@@ -142,6 +146,7 @@ impl XferReply {
             XferReply::Timeout => None,
         }
     }
+
     fn into_packet(self) -> Option<RxPacket> {
         match self {
             XferReply::AckWith(p) => Some(p),
@@ -154,8 +159,7 @@ impl XferReply {
 /// Clean handshake reply: PID ACK/NAK/STALL, length 1, no error flags.
 fn clean_handshake(reply: &XferReply) -> Option<u8> {
     if let XferReply::Answer(Some(p)) = reply {
-        if p.flags == PF_RESP && p.length == 1
-            && (p.pid == PID_ACK || p.pid == PID_NAK || p.pid == PID_STALL)
+        if p.flags == PF_RESP && p.length == 1 && (p.pid == PID_ACK || p.pid == PID_NAK || p.pid == PID_STALL)
         {
             return Some(p.pid);
         }
@@ -180,12 +184,19 @@ impl<T: BioTransport> Bao1xHost<T> {
     }
 
     pub fn transport(&self) -> &T { &self.inner.t }
+
     pub fn pins(&self) -> PinsConfig { self.inner.pins }
+
     pub fn qper(&self) -> u32 { self.inner.qper.get() }
+
     pub fn speed(&self) -> UsbSpeed { self.inner.speed.get() }
+
     pub fn retries(&self) -> u32 { self.inner.retries.get() }
+
     pub fn debug(&self) -> bool { self.inner.debug }
+
     pub fn note_retry(&self) { self.inner.retries.set(self.inner.retries.get() + 1); }
+
     pub fn log(&self, s: &str) {
         if self.inner.debug {
             #[cfg(target_os = "xous")]
@@ -195,9 +206,8 @@ impl<T: BioTransport> Bao1xHost<T> {
         }
     }
 
-    pub fn model_command(&self, cmd: &str) -> Option<String> {
-        self.inner.t.model_command(cmd)
-    }
+    pub fn model_command(&self, cmd: &str) -> Option<String> { self.inner.t.model_command(cmd) }
+
     pub fn model_status(&self) -> Option<ModelStatus> {
         let r = self.inner.t.model_command("status")?;
         let r = r.strip_prefix("usb ok").unwrap_or(&r);
@@ -205,7 +215,9 @@ impl<T: BioTransport> Bao1xHost<T> {
     }
 
     fn max_err(&self) -> u32 { if self.inner.t.is_hardware() { 3 } else { MAX_ERROR_RETRIES } }
+
     fn max_nak(&self) -> u32 { if self.inner.t.is_hardware() { 1000 } else { MAX_NAK_RETRIES } }
+
     fn nak_delay(&self) {
         if self.inner.t.is_hardware() {
             self.inner.t.wait_ns(1_000_000);
@@ -266,9 +278,7 @@ impl<T: BioTransport> Bao1xHost<T> {
         Ok(r & 0x00FF_FFFF)
     }
 
-    pub fn configure_pins(&self) -> Result<u32, BioError> {
-        self.simple(OP_PINS, self.inner.pins.payload())
-    }
+    pub fn configure_pins(&self) -> Result<u32, BioError> { self.simple(OP_PINS, self.inner.pins.payload()) }
 
     pub fn set_speed_command(&self, speed: UsbSpeed) -> Result<u32, BioError> {
         let full = matches!(speed, UsbSpeed::Full12) as u32;
@@ -289,7 +299,9 @@ impl<T: BioTransport> Bao1xHost<T> {
     /// a BIO command: boards may have no switch, or may cut VBUS from a BMS or
     /// user policy, while the USB firmware only sees D+/D-/DIR.
     pub fn power(&self, on: bool) -> Result<(), String> { self.inner.t.set_device_power(on) }
+
     pub fn sof(&self, on: bool) -> Result<u32, BioError> { self.simple(OP_SOF, on as u32) }
+
     pub fn rx_config(&self, echo: bool, stats: bool) -> Result<u32, BioError> {
         let mut p = 0;
         if echo {
@@ -300,17 +312,17 @@ impl<T: BioTransport> Bao1xHost<T> {
         }
         self.simple(OP_RX, p)
     }
-    pub fn reset_bits(&self, bits: u32) -> Result<u32, BioError> {
-        self.simple(OP_RESET, bits & 0xFFFFFF)
-    }
+
+    pub fn reset_bits(&self, bits: u32) -> Result<u32, BioError> { self.simple(OP_RESET, bits & 0xFFFFFF) }
+
     /// Reset the bus. The simulator accepts the short 20 us reset the reference
     /// scripts use; real USB devices need the spec's >= 10 ms bus reset.
     pub fn reset_20us(&self) -> Result<u32, BioError> {
         let hw = self.inner.t.is_hardware();
         let bits = if hw {
             match self.speed() {
-                UsbSpeed::Low1_5 => 15_500,   // ~10.33 ms at 1.5 Mbps (spec >=10 ms)
-                _ => 125_000,                 // ~10.36 ms at 12 Mbps (spec >=10 ms)
+                UsbSpeed::Low1_5 => 15_500, // ~10.33 ms at 1.5 Mbps (spec >=10 ms)
+                _ => 125_000,               // ~10.36 ms at 12 Mbps (spec >=10 ms)
             }
         } else {
             match self.speed() {
@@ -334,34 +346,35 @@ impl<T: BioTransport> Bao1xHost<T> {
         self.inner.t.run_cycles(2000);
         Ok(r & 0x00FF_FFFF)
     }
+
     pub fn status(&self) -> Result<Status, BioError> {
         let r = self.simple(OP_STATUS, 0)?;
-        Ok(Status {
-            frame: r & 0x7FF,
-            dp: (r >> 11) & 1,
-            dm: (r >> 12) & 1,
-            flags: r >> 13,
-        })
+        Ok(Status { frame: r & 0x7FF, dp: (r >> 11) & 1, dm: (r >> 12) & 1, flags: r >> 13 })
     }
-    pub fn status_line(&self) -> Result<&'static str, BioError> {
-        Ok(self.status()?.line())
-    }
+
+    pub fn status_line(&self) -> Result<&'static str, BioError> { Ok(self.status()?.line()) }
 
     fn pump_records(&self) -> Result<(), String> {
         let lvl = (self.inner.t.flevel() >> 12) & 0xF;
         if lvl > 0 {
             let words = self.inner.t.fifo_read(3, lvl);
-            if self.inner.debug { self.log(&format!("fifo3 lvl={lvl} words={:08x?}", words)); }
+            if self.inner.debug {
+                self.log(&format!("fifo3 lvl={lvl} words={:08x?}", words));
+            }
             self.inner.rx_words.borrow_mut().extend(words);
         }
         let mut words = self.inner.rx_words.borrow_mut();
         let mut recs = Vec::new();
         if let Err(e) = parse_records(&mut words, &mut recs) {
-            if self.inner.debug { self.log(&format!("parse_records err={e} left={:08x?}", *words)); }
+            if self.inner.debug {
+                self.log(&format!("parse_records err={e} left={:08x?}", *words));
+            }
             return Err(e);
         }
         if self.inner.debug {
-            for r in &recs { self.log(&format!("rec={r:?}")); }
+            for r in &recs {
+                self.log(&format!("rec={r:?}"));
+            }
         }
         let mut pending = self.inner.rx_pending.borrow_mut();
         for r in recs {
@@ -403,11 +416,7 @@ impl<T: BioTransport> Bao1xHost<T> {
         self.push_words(words).map_err(map_bio_err)?;
         let r = self.wait_reply().map_err(map_bio_err)?;
         let top = (r >> 24) as u8;
-        if top == (0x80 | OP_SEND) {
-            Ok(())
-        } else {
-            Err(UsbError::ProtocolError)
-        }
+        if top == (0x80 | OP_SEND) { Ok(()) } else { Err(UsbError::ProtocolError) }
     }
 
     /// One interrupt IN poll for the Xous keyboard service. Returns the report
@@ -439,9 +448,8 @@ impl<T: BioTransport> Bao1xHost<T> {
             self.pump_records().map_err(|_| UsbError::ProtocolError)?;
             {
                 let mut pending = self.inner.rx_pending.borrow_mut();
-                if let Some(idx) = pending
-                    .iter()
-                    .position(|r| matches!(r, RxRecord::Packet(p) if (p.flags & PF_OWN) != 0))
+                if let Some(idx) =
+                    pending.iter().position(|r| matches!(r, RxRecord::Packet(p) if (p.flags & PF_OWN) != 0))
                 {
                     if let Some(RxRecord::Packet(p)) = pending.remove(idx) {
                         return Ok(p);
@@ -459,7 +467,9 @@ impl<T: BioTransport> Bao1xHost<T> {
             self.pump_records().map_err(|_| UsbError::ProtocolError)?;
             {
                 let mut pending = self.inner.rx_pending.borrow_mut();
-                if let Some(idx) = pending.iter().position(|r| matches!(r, RxRecord::Packet(p) if (p.flags & PF_RESP) != 0)) {
+                if let Some(idx) =
+                    pending.iter().position(|r| matches!(r, RxRecord::Packet(p) if (p.flags & PF_RESP) != 0))
+                {
                     if let Some(RxRecord::Packet(p)) = pending.remove(idx) {
                         return Ok(p);
                     }
@@ -485,10 +495,18 @@ impl<T: BioTransport> Bao1xHost<T> {
         let words = burst_words(packets, reserve_bits, OP_XFER);
         let t0 = self.inner.t.now_ms();
         if self.inner.debug {
-            self.log(&format!("xfer_raw pkts={} reserve={} t={t0} qper={} flevel={:#x}", packets.len(), reserve_bits, self.qper(), self.inner.t.flevel()));
+            self.log(&format!(
+                "xfer_raw pkts={} reserve={} t={t0} qper={} flevel={:#x}",
+                packets.len(),
+                reserve_bits,
+                self.qper(),
+                self.inner.t.flevel()
+            ));
         }
         self.push_words(words).map_err(map_bio_err)?;
-        if self.inner.debug { self.log(&format!("xfer_raw pushed flevel={:#x}", self.inner.t.flevel())); }
+        if self.inner.debug {
+            self.log(&format!("xfer_raw pushed flevel={:#x}", self.inner.t.flevel()));
+        }
         let r = self.wait_reply().map_err(map_bio_err)?;
         let top = (r >> 24) as u8;
         if self.inner.debug {
@@ -502,7 +520,9 @@ impl<T: BioTransport> Bao1xHost<T> {
             return Err(UsbError::ProtocolError);
         }
         let outcome = (r >> 11) & 7;
-        if self.inner.debug { self.log(&format!("xfer_raw outcome={outcome}")); }
+        if self.inner.debug {
+            self.log(&format!("xfer_raw outcome={outcome}"));
+        }
         match outcome {
             XFER_ACK => {
                 let pkt = self.wait_answer(120)?;
@@ -521,12 +541,7 @@ impl<T: BioTransport> Bao1xHost<T> {
         }
     }
 
-    fn handshake_only(
-        &self,
-        packets: &[Vec<u8>],
-        max_errors: u32,
-        nak_limit: u32,
-    ) -> Result<(), UsbError> {
+    fn handshake_only(&self, packets: &[Vec<u8>], max_errors: u32, nak_limit: u32) -> Result<(), UsbError> {
         let mut errors = 0;
         let mut naks = 0;
         let last_err = Cell::new(UsbError::Timeout);
@@ -588,10 +603,7 @@ impl<T: BioTransport> Bao1xHost<T> {
             (setup.wLength & 0xFF) as u8,
             (setup.wLength >> 8) as u8,
         ];
-        let setup_pkts = [
-            token(PID_SETUP, address, 0),
-            data_packet(PID_DATA0, &setup_bytes),
-        ];
+        let setup_pkts = [token(PID_SETUP, address, 0), data_packet(PID_DATA0, &setup_bytes)];
         self.handshake_only(&setup_pkts, self.max_err(), self.max_nak())?;
 
         let mps = packet_size.max(1) as usize;
@@ -674,7 +686,9 @@ impl<T: BioTransport> Bao1xHost<T> {
                     }
                     if matches!(reply, XferReply::AckWith(_)) {
                         if let XferReply::AckWith(pkt) = reply {
-                            let good = pkt.flags == PF_RESP && (pkt.pid == PID_DATA0 || pkt.pid == PID_DATA1) && pkt.length >= 3;
+                            let good = pkt.flags == PF_RESP
+                                && (pkt.pid == PID_DATA0 || pkt.pid == PID_DATA1)
+                                && pkt.length >= 3;
                             let got1 = pkt.pid == PID_DATA1;
                             if good && got1 == expect_data1 {
                                 let pl = pkt.payload();
@@ -690,7 +704,11 @@ impl<T: BioTransport> Bao1xHost<T> {
                             errors += 1;
                             self.note_retry();
                             if errors > self.max_err() {
-                                return Err(if good { UsbError::DataSeqError } else { xfer_err_from_flags(&pkt) });
+                                return Err(if good {
+                                    UsbError::DataSeqError
+                                } else {
+                                    xfer_err_from_flags(&pkt)
+                                });
                             }
                             continue;
                         }
@@ -780,7 +798,9 @@ impl<T: BioTransport> Bao1xHost<T> {
             }
             match reply {
                 XferReply::AckWith(pkt) => {
-                    let good = pkt.flags == PF_RESP && (pkt.pid == PID_DATA0 || pkt.pid == PID_DATA1) && pkt.length >= 3;
+                    let good = pkt.flags == PF_RESP
+                        && (pkt.pid == PID_DATA0 || pkt.pid == PID_DATA1)
+                        && pkt.length >= 3;
                     let got1 = pkt.pid == PID_DATA1;
                     if good && got1 == expect_data1 {
                         errors = 0;
@@ -889,7 +909,10 @@ impl<T: BioTransport> Bao1xHost<T> {
                 if off > data.len() {
                     break;
                 }
-                let pkts = [token(PID_OUT, address, endpoint), data_packet(if expect_data1 { PID_DATA1 } else { PID_DATA0 }, &[])];
+                let pkts = [
+                    token(PID_OUT, address, endpoint),
+                    data_packet(if expect_data1 { PID_DATA1 } else { PID_DATA0 }, &[]),
+                ];
                 match self.xfer_raw(&pkts, answer_reserve(0)) {
                     Ok(reply) => {
                         if let Some(pid) = clean_handshake(&reply) {
@@ -987,6 +1010,7 @@ impl<T: BioTransport> Unpin for DeviceDetectStream<T> {}
 
 impl<T: BioTransport> Stream for DeviceDetectStream<T> {
     type Item = DeviceStatus;
+
     fn poll_next(self: Pin<&mut Self>, _cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
         let me = self.get_mut();
         if me.done {
@@ -1032,7 +1056,11 @@ impl<T: BioTransport> InterruptPipe<T> {
                     if naks > 200 {
                         return None;
                     }
-                    if self.host.inner.t.is_hardware() { self.host.inner.t.wait_ns(1_000_000); } else { self.host.inner.t.run_cycles(5000); }
+                    if self.host.inner.t.is_hardware() {
+                        self.host.inner.t.wait_ns(1_000_000);
+                    } else {
+                        self.host.inner.t.run_cycles(5000);
+                    }
                     continue;
                 }
                 if pid == PID_STALL {
@@ -1041,7 +1069,10 @@ impl<T: BioTransport> InterruptPipe<T> {
             }
             if reply.is_ack() {
                 if let XferReply::AckWith(pkt) = reply {
-                    if pkt.flags == PF_RESP && (pkt.pid == PID_DATA0 || pkt.pid == PID_DATA1) && pkt.length >= 3 {
+                    if pkt.flags == PF_RESP
+                        && (pkt.pid == PID_DATA0 || pkt.pid == PID_DATA1)
+                        && pkt.length >= 3
+                    {
                         let pl = pkt.payload();
                         let mut out = InterruptPacket::new();
                         out.address = self.address;
@@ -1080,6 +1111,7 @@ impl<T: BioTransport> InterruptPipe<T> {
 
 impl<T: BioTransport> Stream for InterruptPipe<T> {
     type Item = InterruptPacket;
+
     fn poll_next(self: Pin<&mut Self>, _cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
         let me = self.get_mut();
         Poll::Ready(me.poll_one())
@@ -1087,12 +1119,10 @@ impl<T: BioTransport> Stream for InterruptPipe<T> {
 }
 
 impl<T: BioTransport> HostController for Bao1xHost<T> {
-    type InterruptPipe = InterruptPipe<T>;
     type DeviceDetect = DeviceDetectStream<T>;
+    type InterruptPipe = InterruptPipe<T>;
 
-    fn device_detect(&self) -> Self::DeviceDetect {
-        DeviceDetectStream { host: self.clone(), done: false }
-    }
+    fn device_detect(&self) -> Self::DeviceDetect { DeviceDetectStream { host: self.clone(), done: false } }
 
     fn reset_root_port(&self, rst: bool) {
         if rst {
@@ -1148,13 +1178,7 @@ impl<T: BioTransport> HostController for Bao1xHost<T> {
         max_packet_size: u16,
         interval_ms: u8,
     ) -> impl Future<Output = Self::InterruptPipe> {
-        ready(InterruptPipe {
-            host: self.clone(),
-            address,
-            endpoint,
-            max_packet_size,
-            interval_ms,
-        })
+        ready(InterruptPipe { host: self.clone(), address, endpoint, max_packet_size, interval_ms })
     }
 
     fn try_alloc_interrupt_pipe(
@@ -1165,12 +1189,6 @@ impl<T: BioTransport> HostController for Bao1xHost<T> {
         max_packet_size: u16,
         interval_ms: u8,
     ) -> Result<Self::InterruptPipe, UsbError> {
-        Ok(InterruptPipe {
-            host: self.clone(),
-            address,
-            endpoint,
-            max_packet_size,
-            interval_ms,
-        })
+        Ok(InterruptPipe { host: self.clone(), address, endpoint, max_packet_size, interval_ms })
     }
 }

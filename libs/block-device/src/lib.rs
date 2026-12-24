@@ -63,9 +63,7 @@ impl std::error::Error for BlockError {}
 pub trait BlockDevice {
     fn block_size(&self) -> usize;
     fn block_count(&self) -> u64;
-    fn is_writable(&self) -> bool {
-        false
-    }
+    fn is_writable(&self) -> bool { false }
     fn read_block(&self, lba: u64, buf: &mut [u8]) -> Result<(), BlockError>;
     fn write_block(&mut self, lba: u64, buf: &[u8]) -> Result<(), BlockError>;
 }
@@ -119,9 +117,11 @@ pub use client::RemoteBlockDevice;
 
 #[cfg(target_os = "xous")]
 mod client {
-    use super::*;
     use core::cell::Cell;
+
     use xous_names::XousNames;
+
+    use super::*;
 
     /// Xous IPC client for a block provider server.
     ///
@@ -177,11 +177,7 @@ mod client {
             let reply = buf
                 .to_original::<BlockReply, _>()
                 .map_err(|e| BlockError::Io(format!("block reply: {e:?}")))?;
-            if reply.ok {
-                Ok(reply)
-            } else {
-                Err(map_provider_error(reply.error))
-            }
+            if reply.ok { Ok(reply) } else { Err(map_provider_error(reply.error)) }
         }
 
         /// Ask the provider to mount its default block device.  `writable`
@@ -213,7 +209,9 @@ mod client {
 
     impl BlockDevice for RemoteBlockDevice {
         fn block_size(&self) -> usize { self.block_size as usize }
+
         fn block_count(&self) -> u64 { self.block_count }
+
         fn is_writable(&self) -> bool { self.writable }
 
         fn read_block(&self, lba: u64, buf: &mut [u8]) -> Result<(), BlockError> {

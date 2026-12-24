@@ -24,9 +24,7 @@ pub struct FatCommand {
 }
 
 impl FatCommand {
-    pub fn new(cmd: &str) -> Self {
-        Self { cmd: cmd.to_string(), ok: false, text: String::new() }
-    }
+    pub fn new(cmd: &str) -> Self { Self { cmd: cmd.to_string(), ok: false, text: String::new() } }
 
     pub fn reply(ok: bool, text: impl Into<String>) -> Self {
         Self { cmd: String::new(), ok, text: text.into() }
@@ -34,10 +32,7 @@ impl FatCommand {
 }
 
 #[cfg(target_os = "xous")]
-pub fn client_command(
-    xns: &xous_names::XousNames,
-    cmd: &str,
-) -> Result<FatCommand, String> {
+pub fn client_command(xns: &xous_names::XousNames, cmd: &str) -> Result<FatCommand, String> {
     let cid = xns
         .request_connection_blocking(STD_FS_SERVER_NAME)
         .map_err(|e| format!("fatfs-service not reachable: {e:?}"))?;

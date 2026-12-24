@@ -15,7 +15,7 @@ use xous::MemoryAddress;
 use xous::MemorySize;
 
 use crate::api::{FatCommand, OP_COMMAND, STD_FS_SERVER_NAME};
-use crate::fat::{normalize_path, FatError, FatVolume};
+use crate::fat::{FatError, FatVolume, normalize_path};
 use crate::senres::{self, Senres, SenresMut};
 
 /// Return codes shared with the PDDB libstd ABI (see pddb/src/api.rs).
@@ -50,8 +50,7 @@ impl State {
             self.volume = None;
             self.unmount_block_provider();
         }
-        let mut dev = RemoteBlockDevice::new(USB_HOST_SERVER_NAME)
-            .map_err(|e| FatError::Block(e))?;
+        let mut dev = RemoteBlockDevice::new(USB_HOST_SERVER_NAME).map_err(|e| FatError::Block(e))?;
         let _info = dev.mount(writable)?;
         match FatVolume::open(dev, writable) {
             Ok(vol) => {
@@ -84,11 +83,7 @@ impl State {
     }
 
     fn ensure_mounted(&mut self) -> Result<(), FatError> {
-        if self.volume.is_some() {
-            Ok(())
-        } else {
-            self.mount(false).map(|_| ())
-        }
+        if self.volume.is_some() { Ok(()) } else { self.mount(false).map(|_| ()) }
     }
 
     fn info_text(&mut self) -> Result<String, FatError> {
@@ -130,10 +125,7 @@ impl State {
     }
 
     fn get_fd_mut(&mut self, pid: Option<xous::PID>, fd: usize) -> Result<&mut OpenFile, usize> {
-        self.with_fds(pid)
-            .get_mut(fd)
-            .and_then(|f| f.as_mut())
-            .ok_or(RET_BASIS_LOST)
+        self.with_fds(pid).get_mut(fd).and_then(|f| f.as_mut()).ok_or(RET_BASIS_LOST)
     }
 
     fn close_fd(&mut self, pid: Option<xous::PID>, fd: usize) -> Result<(), usize> {
@@ -159,15 +151,9 @@ fn retcode_from_fat(e: &FatError) -> usize {
     }
 }
 
-fn set_err(mem: &mut xous::MemoryMessage, rc: usize) {
-    mem.offset = MemoryAddress::new(rc);
-}
+fn set_err(mem: &mut xous::MemoryMessage, rc: usize) { mem.offset = MemoryAddress::new(rc); }
 
-fn open_key(
-    mem: &mut xous::MemoryMessage,
-    state: &mut State,
-    pid: Option<xous::PID>,
-) -> Result<(), usize> {
+fn open_key(mem: &mut xous::MemoryMessage, state: &mut State, pid: Option<xous::PID>) -> Result<(), usize> {
     let (path, create_file, create_new, append, truncate) = {
         let backing = senres::Message::from_mut_slice(unsafe { mem.buf.as_slice_mut() })
             .map_err(|_| RET_INTERNAL_ERROR)?;
@@ -188,9 +174,7 @@ fn open_key(
     let (len, offset) = {
         let vol = state.volume.as_ref().unwrap();
         if create_file || create_new {
-            let len = vol
-                .create_file(&norm, create_new, truncate)
-                .map_err(|e| retcode_from_fat(&e))?;
+            let len = vol.create_file(&norm, create_new, truncate).map_err(|e| retcode_from_fat(&e))?;
             (len, if append { len } else { 0 })
         } else {
             let st = vol.stat(&norm).map_err(|e| retcode_from_fat(&e))?;
@@ -220,8 +204,8 @@ fn open_key(
         }
     };
 
-    let mut backing = senres::Message::from_mut_slice(unsafe { mem.buf.as_slice_mut() })
-        .map_err(|_| RET_INTERNAL_ERROR)?;
+    let mut backing =
+        senres::Message::from_mut_slice(unsafe { mem.buf.as_slice_mut() }).map_err(|_| RET_INTERNAL_ERROR)?;
     let mut writer = backing.writer(*b"KyOR").ok_or(RET_INTERNAL_ERROR)?;
     writer.append(fd as u16);
     writer.append(len);
@@ -277,7 +261,13 @@ fn write_key(
     Ok(())
 }
 
-fn seek_key(state: &mut State, pid: Option<xous::PID>, fd: usize, seek_type: usize, by_raw: u64) -> Result<u64, usize> {
+fn seek_key(
+    state: &mut State,
+    pid: Option<xous::PID>,
+    fd: usize,
+    seek_type: usize,
+    by_raw: u64,
+) -> Result<u64, usize> {
     let by = by_raw as i64;
     let f = state.get_fd_mut(pid, fd)?;
     let base = match seek_type {
@@ -303,12 +293,7 @@ fn delete_key(mem: &mut xous::MemoryMessage, state: &mut State) -> Result<(), us
         reader.try_get_ref_from::<str>().map_err(|_| RET_INTERNAL_ERROR)?.to_string()
     };
     state.ensure_mounted().map_err(|e| retcode_from_fat(&e))?;
-    state
-        .volume
-        .as_ref()
-        .ok_or(RET_BASIS_LOST)?
-        .remove_file(&path)
-        .map_err(|e| retcode_from_fat(&e))
+    state.volume.as_ref().ok_or(RET_BASIS_LOST)?.remove_file(&path).map_err(|e| retcode_from_fat(&e))
 }
 
 fn create_dict(mem: &mut xous::MemoryMessage, state: &mut State) -> Result<(), usize> {
@@ -319,12 +304,7 @@ fn create_dict(mem: &mut xous::MemoryMessage, state: &mut State) -> Result<(), u
         reader.try_get_ref_from::<str>().map_err(|_| RET_INTERNAL_ERROR)?.to_string()
     };
     state.ensure_mounted().map_err(|e| retcode_from_fat(&e))?;
-    state
-        .volume
-        .as_ref()
-        .ok_or(RET_BASIS_LOST)?
-        .create_dir(&path)
-        .map_err(|e| retcode_from_fat(&e))
+    state.volume.as_ref().ok_or(RET_BASIS_LOST)?.create_dir(&path).map_err(|e| retcode_from_fat(&e))
 }
 
 fn delete_dict(mem: &mut xous::MemoryMessage, state: &mut State) -> Result<(), usize> {
@@ -335,12 +315,7 @@ fn delete_dict(mem: &mut xous::MemoryMessage, state: &mut State) -> Result<(), u
         reader.try_get_ref_from::<str>().map_err(|_| RET_INTERNAL_ERROR)?.to_string()
     };
     state.ensure_mounted().map_err(|e| retcode_from_fat(&e))?;
-    state
-        .volume
-        .as_ref()
-        .ok_or(RET_BASIS_LOST)?
-        .remove_dir(&path)
-        .map_err(|e| retcode_from_fat(&e))
+    state.volume.as_ref().ok_or(RET_BASIS_LOST)?.remove_dir(&path).map_err(|e| retcode_from_fat(&e))
 }
 
 fn stat_path(mem: &mut xous::MemoryMessage, state: &mut State) -> Result<(), usize> {
@@ -358,8 +333,8 @@ fn stat_path(mem: &mut xous::MemoryMessage, state: &mut State) -> Result<(), usi
             Err(_) => (4u8, 0u64),
         }
     };
-    let mut backing = senres::Message::from_mut_slice(unsafe { mem.buf.as_slice_mut() })
-        .map_err(|_| RET_INTERNAL_ERROR)?;
+    let mut backing =
+        senres::Message::from_mut_slice(unsafe { mem.buf.as_slice_mut() }).map_err(|_| RET_INTERNAL_ERROR)?;
     let mut writer = backing.writer(*b"StaR").ok_or(RET_INTERNAL_ERROR)?;
     writer.append(kind);
     writer.append(len);
@@ -374,14 +349,10 @@ fn list_path(mem: &mut xous::MemoryMessage, state: &mut State) -> Result<(), usi
         reader.try_get_ref_from::<str>().map_err(|_| RET_INTERNAL_ERROR)?.to_string()
     };
     state.ensure_mounted().map_err(|e| retcode_from_fat(&e))?;
-    let entries = state
-        .volume
-        .as_ref()
-        .ok_or(RET_BASIS_LOST)?
-        .list_dir(&path)
-        .map_err(|e| retcode_from_fat(&e))?;
-    let mut backing = senres::Message::from_mut_slice(unsafe { mem.buf.as_slice_mut() })
-        .map_err(|_| RET_INTERNAL_ERROR)?;
+    let entries =
+        state.volume.as_ref().ok_or(RET_BASIS_LOST)?.list_dir(&path).map_err(|e| retcode_from_fat(&e))?;
+    let mut backing =
+        senres::Message::from_mut_slice(unsafe { mem.buf.as_slice_mut() }).map_err(|_| RET_INTERNAL_ERROR)?;
     let mut writer = backing.writer(*b"PthR").ok_or(RET_INTERNAL_ERROR)?;
     writer.append(entries.len() as u32);
     for e in &entries {
@@ -392,8 +363,8 @@ fn list_path(mem: &mut xous::MemoryMessage, state: &mut State) -> Result<(), usi
 }
 
 fn list_basis_like(mem: &mut xous::MemoryMessage, fourcc: [u8; 4]) -> Result<(), usize> {
-    let mut backing = senres::Message::from_mut_slice(unsafe { mem.buf.as_slice_mut() })
-        .map_err(|_| RET_INTERNAL_ERROR)?;
+    let mut backing =
+        senres::Message::from_mut_slice(unsafe { mem.buf.as_slice_mut() }).map_err(|_| RET_INTERNAL_ERROR)?;
     let mut writer = backing.writer(fourcc).ok_or(RET_INTERNAL_ERROR)?;
     writer.append(0u32);
     Ok(())
@@ -475,7 +446,9 @@ fn handle_message(mut msg: xous::MessageEnvelope, state: &mut State) {
                 let result = seek_key(state, pid, fd, scalar.arg1, seek_by);
                 if msg.body.is_blocking() {
                     let _ = match result {
-                        Ok(offset) => xous::return_scalar2(msg.sender, offset as usize, (offset >> 32) as usize),
+                        Ok(offset) => {
+                            xous::return_scalar2(msg.sender, offset as usize, (offset >> 32) as usize)
+                        }
                         Err(e) => xous::return_scalar(msg.sender, e),
                     };
                 }

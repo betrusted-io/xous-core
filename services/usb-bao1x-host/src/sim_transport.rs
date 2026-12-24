@@ -1,10 +1,11 @@
 //! Driven bio-sim socket transport (used by the `bio-sim-host` runner).
 
-use crate::transport::BioTransport;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+
+use crate::transport::BioTransport;
 
 struct SimConn {
     writer: TcpStream,
@@ -133,10 +134,6 @@ impl BioTransport for SimTransport {
     fn set_device_power(&self, on: bool) -> Result<(), String> {
         let cmd = if on { "power on" } else { "power off" };
         let reply = self.model_command(cmd).ok_or_else(|| "no USB device model".to_string())?;
-        if reply.starts_with("usb ok") {
-            Ok(())
-        } else {
-            Err(reply)
-        }
+        if reply.starts_with("usb ok") { Ok(()) } else { Err(reply) }
     }
 }

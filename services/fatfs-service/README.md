@@ -48,11 +48,11 @@ dabao-console (std::fs + management IPC)
 
 Candidates evaluated for the embedded FAT implementation:
 
-| Library | Assessment |
-| --- | --- |
-| **`fatfs`** (rafalh/rust-fatfs, pinned git rev `38b3a79`) | **Chosen.** Pure Rust, `no_std` with `alloc`/`lfn`/`unicode`, FAT12/16/32, LFN, read/write/seek/create/remove/rename, pluggable `Read + Write + Seek` block storage. Mature and widely used in embedded Rust. The 0.4.0 tree is pinned because its `no_std` feature set (`alloc`, `lfn`, `unicode`, no `chrono`) is what Xous needs; crates.io 0.3.6 is older. Verified with host unit tests and on the Dabao/Lexar hardware path. |
-| `simple-fatfs` (the `baosec` fork already present in `Cargo.lock`) | Rejected for this service: 0.1.0-alpha, its current revision fails host compilation under the pinned compiler's `deny(deprecated)`, its BPB signature check is inverted, and it has no write/create/remove API. It is a small read-only parser in the loader lineage, not a filesystem service foundation. |
-| `embedded-sdmmc` | Good project, but its public API is shaped around an SD/MMC volume manager and time source. For an arbitrary USB MSC block device, `fatfs` is a better fit and has a smaller dependency surface here. |
+| Library                                                            | Assessment                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`fatfs`** (rafalh/rust-fatfs, pinned git rev `38b3a79`)          | **Chosen.** Pure Rust, `no_std` with `alloc`/`lfn`/`unicode`, FAT12/16/32, LFN, read/write/seek/create/remove/rename, pluggable `Read + Write + Seek` block storage. Mature and widely used in embedded Rust. The 0.4.0 tree is pinned because its `no_std` feature set (`alloc`, `lfn`, `unicode`, no `chrono`) is what Xous needs; crates.io 0.3.6 is older. Verified with host unit tests and on the Dabao/Lexar hardware path. |
+| `simple-fatfs` (the `baosec` fork already present in `Cargo.lock`) | Rejected for this service: 0.1.0-alpha, its current revision fails host compilation under the pinned compiler's `deny(deprecated)`, its BPB signature check is inverted, and it has no write/create/remove API. It is a small read-only parser in the loader lineage, not a filesystem service foundation.                                                                                                                         |
+| `embedded-sdmmc`                                                   | Good project, but its public API is shaped around an SD/MMC volume manager and time source. For an arbitrary USB MSC block device, `fatfs` is a better fit and has a smaller dependency surface here.                                                                                                                                                                                                                              |
 
 `fatfs` is a separate crate dependency; no FAT source is copied into the
 service.
@@ -105,15 +105,15 @@ ABI, not of the FAT/block-device layering.
 `dabao-console` adds a top-level `fat` command (menu now
 `echo, ver, usb, fat`):
 
-| Command | Implementation |
-| --- | --- |
-| `fat info` | Management IPC to `fatfs-service`; auto-mounts read-only if needed and prints FAT type, cluster size, label, partition window, and mount mode. |
-| `fat mount` / `fat mount ro` / `fat mount rw` | Mount the USB mass-storage block device through the generic block API (read-only by default). |
-| `fat unmount` | Drop the FAT volume and tell USB host to unmount/clean up the block session. |
-| `fat ls [path]` | Uses **`std::fs::read_dir`** and `std::fs::metadata` through the std::fs service layer; lists files/directories. |
-| `fat stat <path>` | Uses `std::fs::metadata`. |
-| `fat read <path> [limit]` | Uses **`std::fs::File::open` + `Read`**; prints size, read byte count, and UTF-8 text or hex bytes. |
-| `fat bench [size [seed]]` | Creates/truncates `test.txt` (default 100 KiB) with deterministic SplitMix64 data, writes it through `std::fs`, then reads it back and verifies every byte against the same seed without keeping a full-file buffer. Without `seed` the 64-bit seed comes from the TRNG and is printed with the timings. Size accepts bytes or `k`/`m` suffixes. |
+| Command                                       | Implementation                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fat info`                                    | Management IPC to `fatfs-service`; auto-mounts read-only if needed and prints FAT type, cluster size, label, partition window, and mount mode.                                                                                                                                                                                                   |
+| `fat mount` / `fat mount ro` / `fat mount rw` | Mount the USB mass-storage block device through the generic block API (read-only by default).                                                                                                                                                                                                                                                    |
+| `fat unmount`                                 | Drop the FAT volume and tell USB host to unmount/clean up the block session.                                                                                                                                                                                                                                                                     |
+| `fat ls [path]`                               | Uses **`std::fs::read_dir`** and `std::fs::metadata` through the std::fs service layer; lists files/directories.                                                                                                                                                                                                                                 |
+| `fat stat <path>`                             | Uses `std::fs::metadata`.                                                                                                                                                                                                                                                                                                                        |
+| `fat read <path> [limit]`                     | Uses **`std::fs::File::open` + `Read`**; prints size, read byte count, and UTF-8 text or hex bytes.                                                                                                                                                                                                                                              |
+| `fat bench [size [seed]]`                     | Creates/truncates `test.txt` (default 100 KiB) with deterministic SplitMix64 data, writes it through `std::fs`, then reads it back and verifies every byte against the same seed without keeping a full-file buffer. Without `seed` the 64-bit seed comes from the TRNG and is printed with the timings. Size accepts bytes or `k`/`m` suffixes. |
 
 Example on the bench Lexar (FAT16 partition):
 
@@ -143,14 +143,14 @@ The benchmark stays in 4 KiB chunks: the write phase generates data from the see
 
 ## Code map
 
-| File | Role |
-| --- | --- |
-| `src/fat.rs` | `BlockStorage` adapter (`fatfs` IO traits over `BlockDevice`, partition window, write-through cache), `FatVolume` path API, MBR/GPT/BPB probing, host unit tests with an in-memory FAT16 volume. |
-| `src/service.rs` | Xous service loop; `std::fs` senres request parsing/response writing, per-PID fd table, mount/auto-mount/unmount, management commands. |
-| `src/senres.rs` | Server-side Senres serializer/deserializer matching PDDB's `libstd` wire format. |
-| `src/api.rs` | `FatCommand` management IPC and `STD_FS_SERVER_NAME`; client helper `client_command`. |
-| `src/main.rs` | Spawns the service thread (512 KiB stack) on Xous. |
-| `libs/block-device` | Generic trait/RPC + `RemoteBlockDevice` client. |
+| File                | Role                                                                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/fat.rs`        | `BlockStorage` adapter (`fatfs` IO traits over `BlockDevice`, partition window, write-through cache), `FatVolume` path API, MBR/GPT/BPB probing, host unit tests with an in-memory FAT16 volume. |
+| `src/service.rs`    | Xous service loop; `std::fs` senres request parsing/response writing, per-PID fd table, mount/auto-mount/unmount, management commands.                                                           |
+| `src/senres.rs`     | Server-side Senres serializer/deserializer matching PDDB's `libstd` wire format.                                                                                                                 |
+| `src/api.rs`        | `FatCommand` management IPC and `STD_FS_SERVER_NAME`; client helper `client_command`.                                                                                                            |
+| `src/main.rs`       | Spawns the service thread (512 KiB stack) on Xous.                                                                                                                                               |
+| `libs/block-device` | Generic trait/RPC + `RemoteBlockDevice` client.                                                                                                                                                  |
 
 ## Build and tests
 

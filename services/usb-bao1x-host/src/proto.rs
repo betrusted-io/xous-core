@@ -101,9 +101,7 @@ pub fn data_packet(pid: u8, payload: &[u8]) -> Vec<u8> {
     v
 }
 
-pub fn handshake(pid: u8) -> Vec<u8> {
-    vec![pid]
-}
+pub fn handshake(pid: u8) -> Vec<u8> { vec![pid] }
 
 /// Build the FIFO0 word stream for one burst.
 pub fn burst_words(packets: &[Vec<u8>], reserve_bits: u16, last_op: u8) -> Vec<u32> {
@@ -183,15 +181,13 @@ pub struct RxPacket {
 }
 
 impl RxPacket {
-    pub fn clean(&self) -> bool {
-        self.flags == PF_RESP
-    }
+    pub fn clean(&self) -> bool { self.flags == PF_RESP }
+
     pub fn payload(&self) -> &[u8] {
         if self.data.len() >= 3 { &self.data[1..self.data.len() - 2] } else { &[] }
     }
-    pub fn error_flags(&self) -> u16 {
-        self.flags & !(PF_RESP | PF_OWN)
-    }
+
+    pub fn error_flags(&self) -> u16 { self.flags & !(PF_RESP | PF_OWN) }
 }
 
 #[derive(Debug, Copy, Clone)]
@@ -258,66 +254,354 @@ pub fn parse_records(words: &mut Vec<u32>, out: &mut Vec<RxRecord>) -> Result<()
 pub fn boot_report_to_char(modifiers: u8, key: u8) -> Option<char> {
     let shift = (modifiers & 0x22) != 0;
     let c = match key {
-        0x04 => if shift { 'A' } else { 'a' },
-        0x05 => if shift { 'B' } else { 'b' },
-        0x06 => if shift { 'C' } else { 'c' },
-        0x07 => if shift { 'D' } else { 'd' },
-        0x08 => if shift { 'E' } else { 'e' },
-        0x09 => if shift { 'F' } else { 'f' },
-        0x0A => if shift { 'G' } else { 'g' },
-        0x0B => if shift { 'H' } else { 'h' },
-        0x0C => if shift { 'I' } else { 'i' },
-        0x0D => if shift { 'J' } else { 'j' },
-        0x0E => if shift { 'K' } else { 'k' },
-        0x0F => if shift { 'L' } else { 'l' },
-        0x10 => if shift { 'M' } else { 'm' },
-        0x11 => if shift { 'N' } else { 'n' },
-        0x12 => if shift { 'O' } else { 'o' },
-        0x13 => if shift { 'P' } else { 'p' },
-        0x14 => if shift { 'Q' } else { 'q' },
-        0x15 => if shift { 'R' } else { 'r' },
-        0x16 => if shift { 'S' } else { 's' },
-        0x17 => if shift { 'T' } else { 't' },
-        0x18 => if shift { 'U' } else { 'u' },
-        0x19 => if shift { 'V' } else { 'v' },
-        0x1A => if shift { 'W' } else { 'w' },
-        0x1B => if shift { 'X' } else { 'x' },
-        0x1C => if shift { 'Y' } else { 'y' },
-        0x1D => if shift { 'Z' } else { 'z' },
+        0x04 => {
+            if shift {
+                'A'
+            } else {
+                'a'
+            }
+        }
+        0x05 => {
+            if shift {
+                'B'
+            } else {
+                'b'
+            }
+        }
+        0x06 => {
+            if shift {
+                'C'
+            } else {
+                'c'
+            }
+        }
+        0x07 => {
+            if shift {
+                'D'
+            } else {
+                'd'
+            }
+        }
+        0x08 => {
+            if shift {
+                'E'
+            } else {
+                'e'
+            }
+        }
+        0x09 => {
+            if shift {
+                'F'
+            } else {
+                'f'
+            }
+        }
+        0x0A => {
+            if shift {
+                'G'
+            } else {
+                'g'
+            }
+        }
+        0x0B => {
+            if shift {
+                'H'
+            } else {
+                'h'
+            }
+        }
+        0x0C => {
+            if shift {
+                'I'
+            } else {
+                'i'
+            }
+        }
+        0x0D => {
+            if shift {
+                'J'
+            } else {
+                'j'
+            }
+        }
+        0x0E => {
+            if shift {
+                'K'
+            } else {
+                'k'
+            }
+        }
+        0x0F => {
+            if shift {
+                'L'
+            } else {
+                'l'
+            }
+        }
+        0x10 => {
+            if shift {
+                'M'
+            } else {
+                'm'
+            }
+        }
+        0x11 => {
+            if shift {
+                'N'
+            } else {
+                'n'
+            }
+        }
+        0x12 => {
+            if shift {
+                'O'
+            } else {
+                'o'
+            }
+        }
+        0x13 => {
+            if shift {
+                'P'
+            } else {
+                'p'
+            }
+        }
+        0x14 => {
+            if shift {
+                'Q'
+            } else {
+                'q'
+            }
+        }
+        0x15 => {
+            if shift {
+                'R'
+            } else {
+                'r'
+            }
+        }
+        0x16 => {
+            if shift {
+                'S'
+            } else {
+                's'
+            }
+        }
+        0x17 => {
+            if shift {
+                'T'
+            } else {
+                't'
+            }
+        }
+        0x18 => {
+            if shift {
+                'U'
+            } else {
+                'u'
+            }
+        }
+        0x19 => {
+            if shift {
+                'V'
+            } else {
+                'v'
+            }
+        }
+        0x1A => {
+            if shift {
+                'W'
+            } else {
+                'w'
+            }
+        }
+        0x1B => {
+            if shift {
+                'X'
+            } else {
+                'x'
+            }
+        }
+        0x1C => {
+            if shift {
+                'Y'
+            } else {
+                'y'
+            }
+        }
+        0x1D => {
+            if shift {
+                'Z'
+            } else {
+                'z'
+            }
+        }
         0x2C => ' ',
-        0x2D => if shift { '_' } else { '-' },
-        0x2E => if shift { '+' } else { '=' },
-        0x2F => if shift { '{' } else { '[' },
-        0x30 => if shift { '}' } else { ']' },
-        0x33 => if shift { ':' } else { ';' },
-        0x34 => if shift { '"' } else { '\'' },
-        0x35 => if shift { '~' } else { '`' },
-        0x36 => if shift { '<' } else { ',' },
-        0x37 => if shift { '>' } else { '.' },
-        0x38 => if shift { '?' } else { '/' },
+        0x2D => {
+            if shift {
+                '_'
+            } else {
+                '-'
+            }
+        }
+        0x2E => {
+            if shift {
+                '+'
+            } else {
+                '='
+            }
+        }
+        0x2F => {
+            if shift {
+                '{'
+            } else {
+                '['
+            }
+        }
+        0x30 => {
+            if shift {
+                '}'
+            } else {
+                ']'
+            }
+        }
+        0x33 => {
+            if shift {
+                ':'
+            } else {
+                ';'
+            }
+        }
+        0x34 => {
+            if shift {
+                '"'
+            } else {
+                '\''
+            }
+        }
+        0x35 => {
+            if shift {
+                '~'
+            } else {
+                '`'
+            }
+        }
+        0x36 => {
+            if shift {
+                '<'
+            } else {
+                ','
+            }
+        }
+        0x37 => {
+            if shift {
+                '>'
+            } else {
+                '.'
+            }
+        }
+        0x38 => {
+            if shift {
+                '?'
+            } else {
+                '/'
+            }
+        }
         0x29 => '\u{1b}',
         0x2A => '\u{8}',
         0x2B => '\t',
         0x39 => '0',
-        0x3A => if shift { ')' } else { '1' },
-        0x3B => if shift { '!' } else { '2' },
-        0x3C => if shift { '@' } else { '3' },
-        0x3D => if shift { '#' } else { '4' },
-        0x3E => if shift { '$' } else { '5' },
-        0x3F => if shift { '%' } else { '6' },
-        0x40 => if shift { '^' } else { '7' },
-        0x41 => if shift { '&' } else { '8' },
-        0x42 => if shift { '*' } else { '9' },
-        0x43 => if shift { '(' } else { '0' },
+        0x3A => {
+            if shift {
+                ')'
+            } else {
+                '1'
+            }
+        }
+        0x3B => {
+            if shift {
+                '!'
+            } else {
+                '2'
+            }
+        }
+        0x3C => {
+            if shift {
+                '@'
+            } else {
+                '3'
+            }
+        }
+        0x3D => {
+            if shift {
+                '#'
+            } else {
+                '4'
+            }
+        }
+        0x3E => {
+            if shift {
+                '$'
+            } else {
+                '5'
+            }
+        }
+        0x3F => {
+            if shift {
+                '%'
+            } else {
+                '6'
+            }
+        }
+        0x40 => {
+            if shift {
+                '^'
+            } else {
+                '7'
+            }
+        }
+        0x41 => {
+            if shift {
+                '&'
+            } else {
+                '8'
+            }
+        }
+        0x42 => {
+            if shift {
+                '*'
+            } else {
+                '9'
+            }
+        }
+        0x43 => {
+            if shift {
+                '('
+            } else {
+                '0'
+            }
+        }
         0x44 => '\n',
-        0x45 => if shift { ')' } else { '1' },
+        0x45 => {
+            if shift {
+                ')'
+            } else {
+                '1'
+            }
+        }
         0x4F => '➡',
         0x54 => '/',
         0x55 => '*',
         0x56 => '-',
         0x57 => '+',
         0x58 => '\n',
-        0x59 => if shift { '1' } else { '1' },
+        0x59 => {
+            if shift {
+                '1'
+            } else {
+                '1'
+            }
+        }
         0x5A => '2',
         0x5B => '3',
         0x5C => '4',

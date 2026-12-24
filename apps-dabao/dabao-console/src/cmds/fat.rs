@@ -54,11 +54,7 @@ fn parse_seed(s: &str) -> Option<u64> {
     }
 }
 
-fn run_bench(
-    env: &mut CommonEnv,
-    xns: &xous_names::XousNames,
-    args: &[&str],
-) -> Result<String, String> {
+fn run_bench(env: &mut CommonEnv, xns: &xous_names::XousNames, args: &[&str]) -> Result<String, String> {
     let size = match args.get(0) {
         Some(s) => parse_size(s).ok_or_else(|| format!("bad size '{s}'"))?,
         None => BENCH_DEFAULT_SIZE,
@@ -90,8 +86,7 @@ fn run_bench(
     let mut write_buf = vec![0u8; BENCH_CHUNK];
     let write_start = Instant::now();
     let write_result = (|| -> Result<(), String> {
-        let mut file = std::fs::File::create("test.txt")
-            .map_err(|e| format!("create test.txt: {e}"))?;
+        let mut file = std::fs::File::create("test.txt").map_err(|e| format!("create test.txt: {e}"))?;
         let mut left = size;
         while left > 0 {
             let n = left.min(write_buf.len());
@@ -110,8 +105,7 @@ fn run_bench(
     let mut verify_prng = SplitMix64::new(seed);
     let read_start = Instant::now();
     let read_result = (|| -> Result<(), String> {
-        let mut file = std::fs::File::open("test.txt")
-            .map_err(|e| format!("open test.txt: {e}"))?;
+        let mut file = std::fs::File::open("test.txt").map_err(|e| format!("open test.txt: {e}"))?;
         let actual = file.metadata().map(|m| m.len()).map_err(|e| format!("stat test.txt: {e}"))?;
         if actual != size as u64 {
             return Err(format!("size mismatch: wrote {size}, file reports {actual}"));
@@ -131,11 +125,8 @@ fn run_bench(
             }
             verify_prng.fill(&mut check_buf[..n]);
             if read_buf[..n] != check_buf[..n] {
-                let off = read_buf[..n]
-                    .iter()
-                    .zip(check_buf[..n].iter())
-                    .position(|(a, b)| a != b)
-                    .unwrap_or(0);
+                let off =
+                    read_buf[..n].iter().zip(check_buf[..n].iter()).position(|(a, b)| a != b).unwrap_or(0);
                 return Err(format!(
                     "data mismatch at offset {}: got {:02x}, expected {:02x}",
                     size - left + off,
@@ -247,7 +238,11 @@ impl<'a> ShellCmdApi<'a> for Fat {
                 match std::fs::metadata(&path) {
                     Ok(meta) => {
                         if meta.is_dir() {
-                            Ok(Some(format!("FAT directory {} (size {} (FAT dir entries report 0))", if path.is_empty() { "/" } else { &path }, meta.len())))
+                            Ok(Some(format!(
+                                "FAT directory {} (size {} (FAT dir entries report 0))",
+                                if path.is_empty() { "/" } else { &path },
+                                meta.len()
+                            )))
                         } else {
                             Ok(Some(format!("FAT file {}: size={} bytes", path, meta.len())))
                         }

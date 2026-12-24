@@ -1,16 +1,17 @@
 //! BIO transport for the real Baochip-1x BIO (HAL service + mapped FIFOs/SFRs).
 
-use crate::proto::PinsConfig;
-use crate::transport::BioTransport;
 use bao1x_api::bio::*;
 use bao1x_api::bio_resources::*;
+use bao1x_api::iox::{IoSetup, IoxDir, IoxDriveStrength, IoxEnable, IoxFunction, IoxPort, IoxValue};
 use bao1x_hal::bio::{Bio, CoreCsr};
-use bao1x_api::iox::{IoxDir, IoxDriveStrength, IoxEnable, IoxFunction, IoxPort, IoxValue, IoSetup};
 
-#[path = "../bio/usb_host/usb_host.rs"]
-mod usb_host_fw;
+use crate::proto::PinsConfig;
+use crate::transport::BioTransport;
+
 #[path = "../bio/usb_edge/usb_edge.rs"]
 mod usb_edge_fw;
+#[path = "../bio/usb_host/usb_host.rs"]
+mod usb_host_fw;
 #[path = "../bio/usb_rx/usb_rx.rs"]
 mod usb_rx_fw;
 
@@ -25,10 +26,9 @@ pub const PIN_PWR: u8 = 19;
 pub const HAS_PWR_SWITCH: bool = true;
 
 use utralib::utra::bio_bdma::{
-    SFR_EVENT_STATUS, SFR_FLEVEL, SFR_RXF0, SFR_RXF1, SFR_RXF2, SFR_RXF3,
-    SFR_TXF0, SFR_TXF1, SFR_TXF2, SFR_TXF3,
+    SFR_EVENT_STATUS, SFR_FLEVEL, SFR_RXF0, SFR_RXF1, SFR_RXF2, SFR_RXF3, SFR_TXF0, SFR_TXF1, SFR_TXF2,
+    SFR_TXF3,
 };
-
 
 fn reg_read(csr: &CoreCsr, reg: utralib::Register) -> u32 {
     core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
@@ -49,11 +49,7 @@ struct PowerGpio {
 
 impl PowerGpio {
     fn from_bio_pin(bio_pin: u8, active_high: bool) -> Self {
-        let (port, pin) = if bio_pin >= 16 {
-            (IoxPort::PC, bio_pin - 16)
-        } else {
-            (IoxPort::PB, bio_pin)
-        };
+        let (port, pin) = if bio_pin >= 16 { (IoxPort::PC, bio_pin - 16) } else { (IoxPort::PB, bio_pin) };
         let iox = bao1x_api::IoxHal::new();
         // Latch the off level before enabling the output so an active-low
         // switch does not glitch on at boot.
@@ -101,9 +97,7 @@ impl XousBioTransport {
             .pin(pins.dp)
             .pin(pins.dm)
             .pin(pins.dir);
-        let grant = bio
-            .claim_resources(&spec)
-            .map_err(|e| format!("claim BIO resources: {e:?}"))?;
+        let grant = bio.claim_resources(&spec).map_err(|e| format!("claim BIO resources: {e:?}"))?;
 
         // Three-core USB host: core 0 owns the bus timeline and TX, core 1
         // polls both data pins and emits FIFO2 edge records, and core 3
@@ -119,18 +113,10 @@ impl XousBioTransport {
             CoreConfig { clock_mode: ClockMode::TargetFreqFrac(12_000_000) },
         )
         .map_err(|e| format!("init core0: {e:?}"))?;
-        bio.init_core(
-            BioCore::Core3,
-            rx_code,
-            CoreConfig { clock_mode: ClockMode::FixedDivider(0, 0) },
-        )
-        .map_err(|e| format!("init core3: {e:?}"))?;
-        bio.init_core(
-            BioCore::Core1,
-            edge_code,
-            CoreConfig { clock_mode: ClockMode::FixedDivider(0, 0) },
-        )
-        .map_err(|e| format!("init core1: {e:?}"))?;
+        bio.init_core(BioCore::Core3, rx_code, CoreConfig { clock_mode: ClockMode::FixedDivider(0, 0) })
+            .map_err(|e| format!("init core3: {e:?}"))?;
+        bio.init_core(BioCore::Core1, edge_code, CoreConfig { clock_mode: ClockMode::FixedDivider(0, 0) })
+            .map_err(|e| format!("init core1: {e:?}"))?;
 
         let pin_mask = (1u32 << pins.dp) | (1u32 << pins.dm) | (1u32 << pins.dir);
         let mut io = IoConfig::default();
@@ -159,11 +145,7 @@ impl XousBioTransport {
                 Some(IoxDriveStrength::Drive12mA),
             );
         }
-        let power = if HAS_PWR_SWITCH {
-            Some(PowerGpio::from_bio_pin(PIN_PWR, false))
-        } else {
-            None
-        };
+        let power = if HAS_PWR_SWITCH { Some(PowerGpio::from_bio_pin(PIN_PWR, false)) } else { None };
 
         // FIFO triggers, matching the bios-sim setup:
         //  fifo0 level>0, fifo1 level<8, fifo2 level>0, fifo3 level<8.
@@ -202,7 +184,14 @@ impl XousBioTransport {
         ])
         .map_err(|e| format!("start BIO cores: {e:?}"))?;
 
-        Ok(Self { tt: ticktimer::Ticktimer::new().unwrap(), bio, _grant: grant, _handles: handles, csrs, power })
+        Ok(Self {
+            tt: ticktimer::Ticktimer::new().unwrap(),
+            bio,
+            _grant: grant,
+            _handles: handles,
+            csrs,
+            power,
+        })
     }
 
     pub fn debug_state(&self) -> String {
@@ -234,6 +223,7 @@ impl BioTransport for XousBioTransport {
         }
         Ok(())
     }
+
     fn flevel(&self) -> u32 { reg_read(&self.csrs[0], SFR_FLEVEL) & 0xFFFF }
 
     fn fifo_write(&self, bank: u8, words: &[u32]) {
@@ -299,11 +289,18 @@ impl BioTransport for XousBioTransport {
     }
 
     fn sfr_extclock(&self) -> Option<u32> { Some(self.bio.extclock() & 0xFFFFFF) }
+
     fn is_hardware(&self) -> bool { true }
+
     fn now_ms(&self) -> u64 { self.tt.elapsed_ms() }
+
     fn debug_pcs(&self) -> String {
-        format!("{:x},{:x},{:x},{:x}",
-            self.bio.debug_word(BioCore::Core0), self.bio.debug_word(BioCore::Core1),
-            self.bio.debug_word(BioCore::Core2), self.bio.debug_word(BioCore::Core3))
+        format!(
+            "{:x},{:x},{:x},{:x}",
+            self.bio.debug_word(BioCore::Core0),
+            self.bio.debug_word(BioCore::Core1),
+            self.bio.debug_word(BioCore::Core2),
+            self.bio.debug_word(BioCore::Core3)
+        )
     }
 }

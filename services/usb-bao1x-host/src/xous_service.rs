@@ -1,28 +1,29 @@
 //! Xous USB host service: owns the four BIO cores, runs the bus check at boot,
 //! and exposes keyboard injection and mass-storage MBR read commands.
 
-use crate::api::{HostCommand, OP_COMMAND, SERVER_NAME};
-use crate::buscheck::{run_bus_check, run_bus_check_quiet};
-use crate::controller::Bao1xHost;
-use crate::proto::{boot_report_to_char, PinsConfig};
-use crate::transport::BioTransport;
-use crate::xous_transport::{XousBioTransport, PIN_DIR, PIN_DM, PIN_DP, PIN_PWR};
-use crate::UsbSpeed;
 use bao1x_api::keyboard::Keyboard;
 use block_device::{
-    BlockReply, BlockRequest, BLOCK_OP_INFO, BLOCK_OP_MOUNT, BLOCK_OP_READ, BLOCK_OP_UNMOUNT,
-    BLOCK_OP_WRITE, BLOCK_SIZE, OP_BLOCK,
+    BLOCK_OP_INFO, BLOCK_OP_MOUNT, BLOCK_OP_READ, BLOCK_OP_UNMOUNT, BLOCK_OP_WRITE, BLOCK_SIZE, BlockReply,
+    BlockRequest, OP_BLOCK,
 };
-use cotton_scsi::scsi_transport::DataPhase as ScsiDataPhase;
 use cotton_scsi::ScsiTransport;
+use cotton_scsi::scsi_transport::DataPhase as ScsiDataPhase;
 use cotton_usb_host::device::identify::IdentifyFromDescriptors;
 use cotton_usb_host::host_controller::DataPhase;
 use cotton_usb_host::usb_bus::{DeviceEvent, UsbBus};
 use cotton_usb_host::wire::SetupPacket;
-use cotton_usb_host_hid::hid::IdentifyHidType;
 use cotton_usb_host_hid::IdentifyHid;
+use cotton_usb_host_hid::hid::IdentifyHidType;
 use cotton_usb_host_msc::{IdentifyMassStorage, MassStorage};
 use futures::StreamExt;
+
+use crate::UsbSpeed;
+use crate::api::{HostCommand, OP_COMMAND, SERVER_NAME};
+use crate::buscheck::{run_bus_check, run_bus_check_quiet};
+use crate::controller::Bao1xHost;
+use crate::proto::{PinsConfig, boot_report_to_char};
+use crate::transport::BioTransport;
+use crate::xous_transport::{PIN_DIR, PIN_DM, PIN_DP, PIN_PWR, XousBioTransport};
 
 struct KbdSession {
     addr: u8,
@@ -51,13 +52,7 @@ fn delay_ms(ms: usize) -> std::future::Ready<()> {
 }
 
 fn host_pins() -> PinsConfig {
-    PinsConfig {
-        dp: PIN_DP,
-        dm: PIN_DM,
-        dir: PIN_DIR,
-        dir_high: false,
-        inverted: true,
-    }
+    PinsConfig { dp: PIN_DP, dm: PIN_DM, dir: PIN_DIR, dir_high: false, inverted: true }
 }
 
 fn cleanup(host: &Bao1xHost<XousBioTransport>) {
@@ -123,7 +118,9 @@ fn prepare_host(host: &Bao1xHost<XousBioTransport>) -> Result<UsbSpeed, String> 
     Ok(speed)
 }
 
-fn enum_device(host: &Bao1xHost<XousBioTransport>) -> Result<(UsbBus<Bao1xHost<XousBioTransport>>, cotton_usb_host::usb_bus::UnconfiguredDevice), String> {
+fn enum_device(
+    host: &Bao1xHost<XousBioTransport>,
+) -> Result<(UsbBus<Bao1xHost<XousBioTransport>>, cotton_usb_host::usb_bus::UnconfiguredDevice), String> {
     let bus = UsbBus::new(host.clone());
     let ev = {
         let mut events = Box::pin(bus.device_events_no_hubs(delay_ms));
@@ -173,7 +170,10 @@ fn read_capacity(
     let mut n = 0;
     for attempt in 0..4 {
         match futures::executor::block_on(msc.command(&cmd, ScsiDataPhase::In(&mut cap))) {
-            Ok(got) => { n = got; break; }
+            Ok(got) => {
+                n = got;
+                break;
+            }
             Err(e) => {
                 let sense = scsi_request_sense(msc).unwrap_or((0xff, 0xff, 0xff));
                 if sense.0 == 6 && attempt < 3 {
@@ -198,10 +198,7 @@ fn read_capacity(
     Ok(u64::from(last_lba) + 1)
 }
 
-fn mount_msc(
-    host: &Bao1xHost<XousBioTransport>,
-    writable: bool,
-) -> Result<MscBlockSession, String> {
+fn mount_msc(host: &Bao1xHost<XousBioTransport>, writable: bool) -> Result<MscBlockSession, String> {
     let _speed = prepare_host(host)?;
     let (bus, device) = enum_device(host)?;
     let mut msc_id = IdentifyMassStorage::default();
@@ -239,23 +236,15 @@ fn msc_read(
         return Err("LBA out of range".to_string());
     }
     let lba = lba as u32;
-    let cmd = [
-        0x28u8,
-        0,
-        (lba >> 24) as u8,
-        (lba >> 16) as u8,
-        (lba >> 8) as u8,
-        lba as u8,
-        0,
-        0,
-        1,
-        0,
-    ];
+    let cmd = [0x28u8, 0, (lba >> 24) as u8, (lba >> 16) as u8, (lba >> 8) as u8, lba as u8, 0, 0, 1, 0];
     let mut data = [0u8; BLOCK_SIZE];
     let mut n = 0;
     for attempt in 0..4 {
         match futures::executor::block_on(msc.command(&cmd, ScsiDataPhase::In(&mut data))) {
-            Ok(got) => { n = got; break; }
+            Ok(got) => {
+                n = got;
+                break;
+            }
             Err(e) => {
                 let sense = scsi_request_sense(msc).unwrap_or((0xff, 0xff, 0xff));
                 if sense.0 == 6 && attempt < 3 {
@@ -284,18 +273,7 @@ fn msc_write(
         return Err("LBA out of range".to_string());
     }
     let lba = lba as u32;
-    let cmd = [
-        0x2Au8,
-        0,
-        (lba >> 24) as u8,
-        (lba >> 16) as u8,
-        (lba >> 8) as u8,
-        lba as u8,
-        0,
-        0,
-        1,
-        0,
-    ];
+    let cmd = [0x2Au8, 0, (lba >> 24) as u8, (lba >> 16) as u8, (lba >> 8) as u8, lba as u8, 0, 0, 1, 0];
     let n = futures::executor::block_on(msc.command(&cmd, ScsiDataPhase::Out(data)))
         .map_err(|e| format!("SCSI WRITE(10) lba {lba}: {e:?}"))?;
     if n != BLOCK_SIZE {
@@ -333,7 +311,10 @@ fn msc_read_blocks(
     let mut n = 0;
     for attempt in 0..4 {
         match futures::executor::block_on(msc.command(&cmd, ScsiDataPhase::In(buf))) {
-            Ok(got) => { n = got; break; }
+            Ok(got) => {
+                n = got;
+                break;
+            }
             Err(e) => {
                 if attempt == 3 {
                     return Err(format!("SCSI READ(10) lba {lba} count {count}: {e:?}"));
@@ -377,7 +358,10 @@ fn msc_write_blocks(
     let mut n = 0;
     for attempt in 0..4 {
         match futures::executor::block_on(msc.command(&cmd, ScsiDataPhase::Out(buf))) {
-            Ok(got) => { n = got; break; }
+            Ok(got) => {
+                n = got;
+                break;
+            }
             Err(e) => {
                 if attempt == 3 {
                     return Err(format!("SCSI WRITE(10) lba {lba} count {count}: {e:?}"));
@@ -479,7 +463,10 @@ fn read_mbr(host: &Bao1xHost<XousBioTransport>) -> Result<String, String> {
     let mut n = 0;
     for attempt in 0..4 {
         match futures::executor::block_on(msc.command(&cmd, ScsiDataPhase::In(&mut sector))) {
-            Ok(got) => { n = got; break; }
+            Ok(got) => {
+                n = got;
+                break;
+            }
             Err(e) => {
                 let sense = scsi_request_sense(&mut msc).unwrap_or((0xff, 0xff, 0xff));
                 if sense.0 == 6 && attempt < 3 {
@@ -523,9 +510,7 @@ fn read_mbr(host: &Bao1xHost<XousBioTransport>) -> Result<String, String> {
     Ok(text)
 }
 
-fn start_keyboard(
-    host: &Bao1xHost<XousBioTransport>,
-) -> Result<(KbdSession, String), String> {
+fn start_keyboard(host: &Bao1xHost<XousBioTransport>) -> Result<(KbdSession, String), String> {
     let speed = prepare_host(host)?;
     let (bus, device) = enum_device(host)?;
     let mut hid_id = IdentifyHid::new(IdentifyHidType::Keyboard);
@@ -551,11 +536,7 @@ fn start_keyboard(
     Ok((session, text))
 }
 
-fn poll_keyboard(
-    host: &Bao1xHost<XousBioTransport>,
-    kbd: &Option<Keyboard>,
-    session: &mut KbdSession,
-) {
+fn poll_keyboard(host: &Bao1xHost<XousBioTransport>, kbd: &Option<Keyboard>, session: &mut KbdSession) {
     match host.interrupt_poll_once(session.addr, session.ep, 8) {
         Ok(Some(payload)) => {
             if payload.len() >= 8 {
@@ -614,7 +595,11 @@ fn process_command(
             cleanup(host);
             HostCommand::reply(
                 rc == 0,
-                if rc == 0 { "bus check PASS".to_string() } else { "bus check FAIL (see service log)".to_string() },
+                if rc == 0 {
+                    "bus check PASS".to_string()
+                } else {
+                    "bus check FAIL (see service log)".to_string()
+                },
             )
         }
         "msc" => {
