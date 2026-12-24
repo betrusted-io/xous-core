@@ -218,6 +218,12 @@ pub enum BioOp {
     ReleaseDynamicPin,
 
     Debug,
+    SetCoreClock,
+    GetExtClock,
+    GetCtrl,
+    GetEventStatus,
+    GetDebug,
+    PeekSfr,
 
     InvalidCall,
 }
@@ -439,10 +445,10 @@ pub struct TriggerSlot {
 #[derive(Debug)]
 #[cfg_attr(feature = "std", derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize))]
 pub struct FifoLevel {
-    #[bits(3..=7)]
-    _reserved: arbitrary_int::u5,
-    #[bits(0..=2, rw)]
-    level: arbitrary_int::u3,
+    #[bits(4..=7)]
+    _reserved: arbitrary_int::u4,
+    #[bits(0..=3, rw)]
+    level: arbitrary_int::u4,
 }
 
 /// The event register is divided into 24 code-settable event bits + 8 FIFO event bits
