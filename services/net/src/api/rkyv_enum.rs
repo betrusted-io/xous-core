@@ -58,8 +58,8 @@ impl From<SocketAddr> for NetIpAddr {
 impl From<IpAddress> for NetIpAddr {
     fn from(other: IpAddress) -> NetIpAddr {
         match other {
-            IpAddress::Ipv4(ipv4) => NetIpAddr::Ipv4(ipv4.0),
-            IpAddress::Ipv6(ipv6) => NetIpAddr::Ipv6(ipv6.0),
+            IpAddress::Ipv4(ipv4) => NetIpAddr::Ipv4(ipv4.octets()),
+            IpAddress::Ipv6(ipv6) => NetIpAddr::Ipv6(ipv6.octets()),
         }
     }
 }

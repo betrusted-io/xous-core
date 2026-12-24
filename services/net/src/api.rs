@@ -447,11 +447,11 @@ impl From<SocketAddr> for NetSocketAddr {
 pub fn ipaddress_to_ipaddr(other: IpAddress) -> IpAddr {
     match other {
         IpAddress::Ipv4(ipv4) => {
-            let octets = ipv4.0;
+            let octets = ipv4.octets();
             IpAddr::V4(Ipv4Addr::from(octets))
         }
         IpAddress::Ipv6(ipv6) => {
-            let octets = ipv6.0;
+            let octets = ipv6.octets();
             IpAddr::V6(Ipv6Addr::from(octets))
         }
     }

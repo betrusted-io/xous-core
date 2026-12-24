@@ -45,8 +45,6 @@ fn tcp_echo_roundtrip(ip: IpAddr) {
 
 /// A dropped (closed) TcpStream must deliver EOF to its peer: the echo
 /// server's blocking read returns Ok(0) and the thread exits.
-/// XFAIL: a reader parked in tcp_rx_waiting is never completed with EOF across CloseWait,
-/// services/net/src/main.rs NetPump.
 pub fn tcp_drop_close_delivers_eof() {
     let port = next_port();
     let addr = SocketAddr::new(LOOPBACK, port);
@@ -385,7 +383,6 @@ pub const TESTS: &[(&str, fn())] = &[
 ];
 
 pub const XFAILS: &[(&str, &str)] = &[
-    ("smoke::tcp_drop_close_delivers_eof", "NTC-3"),
     ("smoke::tcp_connect_refused", "NTC-6"),
     ("smoke::tcp_shutdown_write", "NTC-4"),
     ("smoke::tcp_close_idle_listener", "NTC-5"),

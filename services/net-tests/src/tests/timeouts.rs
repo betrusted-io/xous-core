@@ -129,8 +129,6 @@ pub fn tcp_peek_timeout_quiet() {
 /// With the peer not reading and a 2 s write timeout set, a write past the
 /// ~3060 B of buffering must error after roughly the timeout, not park. Kinds:
 /// WouldBlock/TimedOut (contract) or BrokenPipe (xous tx maps NetError::TimedOut).
-/// XFAIL: the tcp_tx_waiting reaper is skipped by the NetPump quiet-iface early-return,
-/// services/net/src/main.rs:1305-1308.
 pub fn tcp_write_timeout_full_buffers() {
     let port = next_port();
     let addr = SocketAddr::new(LOOPBACK, port);
@@ -216,8 +214,6 @@ fn udp_recv_timeout_quiet_outcome(desc: &str) -> (io::Result<(usize, SocketAddr)
 /// recv_from with a 2 s read timeout on a quiet UDP socket must return an error
 /// after roughly 2 s. This owns the returns-at-all + elapsed contract; the
 /// error kind is asserted separately by udp_recv_timeout_error_kind.
-/// XFAIL: the udp_rx_waiting reaper sits behind the NetPump quiet-iface early-return, so recv_from never
-/// returns, services/net/src/main.rs:1561-1590.
 pub fn udp_recv_timeout_quiet() {
     let (result, elapsed) =
         udp_recv_timeout_quiet_outcome("udp recv_from with a 2 s timeout on a quiet socket");
@@ -241,8 +237,6 @@ pub fn udp_recv_timeout_quiet() {
 
 /// The timeout error from recv_from must be WouldBlock-or-TimedOut, per the
 /// contract. Split from the hang layer so the kind is asserted independently.
-/// XFAIL: the recv_from never returns (same NetPump quiet-iface early-return), so the kind is never observed,
-/// services/net/src/main.rs:1305-1308.
 pub fn udp_recv_timeout_error_kind() {
     let (result, _elapsed) = udp_recv_timeout_quiet_outcome("udp recv_from with a 2 s timeout (kind layer)");
     match result {
@@ -569,8 +563,5 @@ pub const TESTS: &[TestEntry] = &[
 pub const XFAILS: &[XfailEntry] = &[
     ("timeouts::tcp_read_timeout_after_data", "NTC-1"),
     ("timeouts::tcp_peek_timeout_quiet", "NTC-1"),
-    ("timeouts::tcp_write_timeout_full_buffers", "NTC-1"),
-    ("timeouts::udp_recv_timeout_quiet", "NTC-1"),
-    ("timeouts::udp_recv_timeout_error_kind", "NTC-1"),
     ("timeouts::tcp_connect_timeout_fires", "NTC-1"),
 ];

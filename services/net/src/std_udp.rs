@@ -272,13 +272,13 @@ pub(crate) fn udp_rx_success(buf: &mut [u8], rx: &[u8], ep: IpEndpoint) {
     match ep.addr {
         IpAddress::Ipv4(a) => {
             buf[3] = 4;
-            for (&s, d) in a.0.iter().zip(buf[4..8].iter_mut()) {
+            for (&s, d) in a.octets().iter().zip(buf[4..8].iter_mut()) {
                 *d = s;
             }
         }
         IpAddress::Ipv6(a) => {
             buf[3] = 6;
-            for (&s, d) in a.0.iter().zip(buf[4..20].iter_mut()) {
+            for (&s, d) in a.octets().iter().zip(buf[4..20].iter_mut()) {
                 *d = s;
             }
         }

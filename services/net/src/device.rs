@@ -124,11 +124,11 @@ pub struct NetPhyRxToken<'a> {
 }
 
 impl<'a, 'c> phy::RxToken for NetPhyRxToken<'a> {
-    fn consume<R, F>(mut self, f: F) -> R
+    fn consume<R, F>(self, f: F) -> R
     where
-        F: FnOnce(&mut [u8]) -> R,
+        F: FnOnce(&[u8]) -> R,
     {
-        let result = f(&mut self.buf);
+        let result = f(self.buf);
         //log::info!("rx: {:x?}", self.buf);
         result
     }
@@ -235,7 +235,7 @@ impl<'a> phy::TxToken for NetPhyTxToken<'a> {
                             );
                             if let Ok(ipv4_parsed) = Ipv4Repr::parse(&packet, &self.caps) {
                                 log::debug!("IPV4 parsed: {:?}", ipv4_parsed);
-                                if ipv4_parsed.dst_addr.as_bytes() == [127, 0, 0, 1] {
+                                if ipv4_parsed.dst_addr.octets() == [127, 0, 0, 1] {
                                     log::debug!("patching destination 127.0.0.1");
                                     // patch the destination MAC address
                                     let mut local_hwaddr = [0u8; 6];
@@ -358,8 +358,8 @@ impl<'a> phy::TxToken for NetPhyTxToken<'a> {
                             } => {
                                 log::debug!("outgoing arp: {:?} {:?} {:?}", source_hardware_addr, source_protocol_addr, target_protocol_addr);
                                 let local_addr = IPV4_ADDRESS.load(Ordering::SeqCst).to_be_bytes();
-                                if (target_protocol_addr.as_bytes() == [127, 0, 0, 1]
-                                || target_protocol_addr.as_bytes() == local_addr)
+                                if (target_protocol_addr.octets() == [127, 0, 0, 1]
+                                || target_protocol_addr.octets() == local_addr)
                                 && operation == ArpOperation::Request {
                                     log::debug!("intercepted outgoing arp for localhost: {:?}", arp_repr);
                                     let mut local_hwaddr = [0u8; 6];
@@ -369,7 +369,7 @@ impl<'a> phy::TxToken for NetPhyTxToken<'a> {
                                         source_hardware_addr.as_bytes().try_into().unwrap(),
                                         source_protocol_addr,
                                         EthernetAddress(local_hwaddr),
-                                        Ipv4Address(target_protocol_addr.as_bytes().try_into().unwrap()),
+                                        target_protocol_addr,
                                     );
                                     return result;
                                 } /* else if (source_protocol_addr.as_bytes() == [127, 0, 0, 1]
