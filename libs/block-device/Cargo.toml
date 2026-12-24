@@ -1,0 +1,14 @@
+[package]
+name = "block-device"
+version = "0.1.0"
+edition = "2021"
+description = "Generic block-device traits and IPC protocol for Xous storage services"
+
+[dependencies]
+rkyv = { version = "0.8.8", default-features = false, features = ["std", "alloc"] }
+
+[target.'cfg(target_os = "xous")'.dependencies]
+xous = "0.9.71"
+xous-names = { package = "xous-api-names", version = "0.9.73" }
+xous-ipc = "0.10.12"
+log = "0.4.14"
