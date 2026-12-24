@@ -1,6 +1,7 @@
 # fatfs-service
 
-FAT filesystem service for Xous, plus the `fat` demo in `dabao-console`.
+FAT filesystem service for Xous, plus the `fat` demo in the `dabao-console`
+`usb-host` build.
 It mounts a FAT12/16/32 volume from a generic block device and exposes it
 through the same senres/opcode protocol that Xous's `std::fs` client uses for
 PDDB.  That makes ordinary `std::fs::File`, `std::fs::read_dir`,
@@ -27,9 +28,11 @@ dabao-console (std::fs + management IPC)
 
 * **`usb-bao1x-host` does not link FAT code** and does not know about files or
   directories.  It only gained a generic persistent mass-storage block endpoint
-  (`block-device` `OP_BLOCK`: mount/unmount/read/write/info/capacity).  Its
-  existing `usb check/msc/kbd/stop/status` commands are unchanged; starting
-  any of those (or `usb.stop`) unmounts an active block session.
+  (`block-device` `OP_BLOCK`: mount/unmount/read/write/info; capacity is
+  reported by mount/info).  Its existing `usb check/msc/kbd/stop/status`
+  commands are unchanged.  `usb check`, `usb msc`, `usb kbd`, `usb stop`, and
+  `usb power off` unmount/clean up an active block session; `usb status`
+  reports the session, and `usb rawbench` uses it for diagnostics.
 * **`libs/block-device`** defines the synchronous `BlockDevice` trait, the
   small request/reply IPC wire format, and `RemoteBlockDevice`, an Xous client
   addressed only by a provider server name.  Future storage transports (SD,
@@ -69,10 +72,10 @@ service.
   across clusters, and seek/tell.
 * Write path: `File::create`/`create_new`/`truncate`/`write`, `create_dir`,
   `remove_file`, `remove_dir`, with write-through sector updates through the
-  block provider.  Mounts are **read-only by default** (`fat mount` / auto
-  mount), so accidental writes to a removable disk require `fat mount rw`.
-  The FAT write path is covered by host unit tests; the hardware demo only
-  writes if explicitly mounted rw.
+  block provider.  Mounts are **read-only by default** (`fat mount` /
+  auto-mount); use `fat mount rw` for an explicit writable mount.  `fat bench`
+  automatically issues `mount rw` when the volume is not already writable.
+  The FAT write path is covered by host unit tests.
 * `std::fs` ABI subset matching Xous's `library/std/src/sys/fs/xous.rs`:
   `OpenKeyStd`, `ReadKeyStd`, `WriteKeyStd`, `CloseKeyStd`, `SeekKeyStd`,
   `StatPathStd`, `ListPathStd`, `DeleteKeyStd`, `CreateDictStd`,
@@ -92,9 +95,10 @@ that protocol.  The minimal `dabao` image does not include PDDB, so there is
 no conflict and `std::fs` works out of the box.  In a fuller image that also
 runs PDDB, a small VFS dispatcher (or a future `std` patch allowing a
 configurable FS server/mount table) is required to multiplex PDDB and FAT;
-running both servers directly is rejected with a clear log message when the
-name is already registered.  This is a limitation of the fixed std ABI, not of
-the FAT/block-device layering.
+starting both servers directly is not supported: `fatfs-service` logs the
+name conflict and exits if the name is already owned, while PDDB treats the
+same registration failure as fatal.  This is a limitation of the fixed std
+ABI, not of the FAT/block-device layering.
 
 ## Console demo
 
