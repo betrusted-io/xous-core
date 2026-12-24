@@ -80,42 +80,67 @@ mod echo;
 use echo::*;
 mod ver;
 use ver::*;
+#[cfg(not(feature = "usb-host"))]
 mod test;
+#[cfg(not(feature = "usb-host"))]
 use test::*;
-#[cfg(feature = "extra-cmds")]
+#[cfg(all(feature = "extra-cmds", not(feature = "usb-host")))]
 mod trng_cmd;
-#[cfg(feature = "extra-cmds")]
+#[cfg(all(feature = "extra-cmds", not(feature = "usb-host")))]
 use trng_cmd::*;
-#[cfg(feature = "extra-cmds")]
+#[cfg(all(feature = "extra-cmds", not(feature = "usb-host")))]
 mod usb;
-#[cfg(feature = "extra-cmds")]
+#[cfg(all(feature = "extra-cmds", not(feature = "usb-host")))]
 use usb::*;
-#[cfg(feature = "aestests")]
+#[cfg(all(feature = "aestests", not(feature = "usb-host")))]
 mod aes_cmd;
-#[cfg(feature = "aestests")]
+#[cfg(all(feature = "aestests", not(feature = "usb-host")))]
 use aes_cmd::*;
+#[cfg(not(feature = "usb-host"))]
 mod i2cdetect;
+#[cfg(not(feature = "usb-host"))]
 use i2cdetect::*;
+#[cfg(not(feature = "usb-host"))]
 mod ws2812;
+#[cfg(not(feature = "usb-host"))]
 use ws2812::*;
+#[cfg(not(feature = "usb-host"))]
 mod touch;
+#[cfg(not(feature = "usb-host"))]
 use touch::*;
+#[cfg(not(feature = "usb-host"))]
 mod bio;
+#[cfg(not(feature = "usb-host"))]
 use bio::*;
+#[cfg(feature = "usb-host")]
+mod usbhost;
+#[cfg(feature = "usb-host")]
+use usbhost::*;
+#[cfg(feature = "usb-host")]
+mod fat;
+#[cfg(feature = "usb-host")]
+use fat::*;
 
 pub struct CmdEnv {
     common_env: CommonEnv,
     lastverb: String,
     ///// 2. declare storage for your command here.
-    #[cfg(feature = "extra-cmds")]
+    #[cfg(all(feature = "extra-cmds", not(feature = "usb-host")))]
     trng_cmd: TrngCmd,
-    #[cfg(feature = "extra-cmds")]
+    #[cfg(all(feature = "extra-cmds", not(feature = "usb-host")))]
     usb: Usb,
-    #[cfg(feature = "aestests")]
+    #[cfg(all(feature = "aestests", not(feature = "usb-host")))]
     aes_cmd: Aes,
+    #[cfg(not(feature = "usb-host"))]
     ws2812_cmd: Ws2812,
+    #[cfg(not(feature = "usb-host"))]
     touch_cmd: Touch,
+    #[cfg(not(feature = "usb-host"))]
     bio: BioLoader,
+    #[cfg(feature = "usb-host")]
+    usbhost: UsbHost,
+    #[cfg(feature = "usb-host")]
+    fat: Fat,
 }
 impl CmdEnv {
     pub fn new(xns: &xous_names::XousNames, echo: Arc<AtomicBool>) -> CmdEnv {
@@ -129,24 +154,31 @@ impl CmdEnv {
             xns: xous_names::XousNames::new().unwrap(),
             echo,
         };
-        #[cfg(feature = "aestests")]
+        #[cfg(all(feature = "aestests", not(feature = "usb-host")))]
         let aes_cmd = Aes::new(&xns, &mut _common);
         CmdEnv {
             common_env: _common,
             lastverb: String::new(),
             ///// 3. initialize your storage, by calling new()
-            #[cfg(feature = "extra-cmds")]
+            #[cfg(all(feature = "extra-cmds", not(feature = "usb-host")))]
             trng_cmd: {
                 log::debug!("trng");
                 TrngCmd::new()
             },
-            #[cfg(feature = "extra-cmds")]
+            #[cfg(all(feature = "extra-cmds", not(feature = "usb-host")))]
             usb: Usb::new(),
-            #[cfg(feature = "aestests")]
+            #[cfg(all(feature = "aestests", not(feature = "usb-host")))]
             aes_cmd,
+            #[cfg(not(feature = "usb-host"))]
             ws2812_cmd: Ws2812::new(),
+            #[cfg(not(feature = "usb-host"))]
             touch_cmd: Touch::new(),
+            #[cfg(not(feature = "usb-host"))]
             bio: BioLoader::new(),
+            #[cfg(feature = "usb-host")]
+            usbhost: UsbHost::new(),
+            #[cfg(feature = "usb-host")]
+            fat: Fat::new(),
         }
     }
 
@@ -159,24 +191,35 @@ impl CmdEnv {
 
         let mut echo_cmd = Echo {}; // this command has no persistent storage, so we can "create" it every time we call dispatch (but it's a zero-cost absraction so this doesn't actually create any instructions)
         let mut ver_cmd = Ver {};
+        #[cfg(not(feature = "usb-host"))]
         let mut console_cmd = Test {};
+        #[cfg(not(feature = "usb-host"))]
         let mut i2cdetect_cmd = I2cDetect {};
 
         let commands: &mut [&mut dyn ShellCmdApi] = &mut [
             ///// 4. add your command to this array, so that it can be looked up and dispatched
             &mut echo_cmd,
             &mut ver_cmd,
-            #[cfg(feature = "extra-cmds")]
+            #[cfg(all(feature = "extra-cmds", not(feature = "usb-host")))]
             &mut self.trng_cmd,
+            #[cfg(not(feature = "usb-host"))]
             &mut i2cdetect_cmd,
+            #[cfg(not(feature = "usb-host"))]
             &mut console_cmd,
-            #[cfg(feature = "extra-cmds")]
+            #[cfg(all(feature = "extra-cmds", not(feature = "usb-host")))]
             &mut self.usb,
-            #[cfg(feature = "aestests")]
+            #[cfg(all(feature = "aestests", not(feature = "usb-host")))]
             &mut self.aes_cmd,
+            #[cfg(not(feature = "usb-host"))]
             &mut self.ws2812_cmd,
+            #[cfg(not(feature = "usb-host"))]
             &mut self.touch_cmd,
+            #[cfg(not(feature = "usb-host"))]
             &mut self.bio,
+            #[cfg(feature = "usb-host")]
+            &mut self.usbhost,
+            #[cfg(feature = "usb-host")]
+            &mut self.fat,
         ];
 
         if let Some(cmdline) = maybe_cmdline {
