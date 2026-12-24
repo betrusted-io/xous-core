@@ -1,0 +1,44 @@
+[package]
+name = "usb-bao1x-host"
+version = "0.1.0"
+edition = "2021"
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+[dependencies]
+cotton-usb-host = "0.3.0"
+cotton-usb-host-hid = "0.2.0"
+cotton-usb-host-msc = "0.3.0"
+cotton-scsi = "0.2.0"
+futures = "0.3"
+
+[target.'cfg(target_os = "xous")'.dependencies]
+xous = "0.9.71"
+xous-names = { package = "xous-api-names", version = "0.9.73" }
+xous-ipc = "0.10.12"
+log = "0.4.14"
+log-server = { package = "xous-api-log", version = "0.1.71" }
+ticktimer = { package = "xous-api-ticktimer", version = "0.9.72" }
+bao1x-api = { path = "../../libs/bao1x-api" }
+block-device = { path = "../../libs/block-device" }
+bao1x-hal = { path = "../../libs/bao1x-hal", features = ["std"] }
+num-derive = { version = "0.4.2", default-features = false }
+num-traits = { version = "0.2.14", default-features = false }
+utralib = { version = "0.1.27", default-features = false }
+rkyv = { version = "0.8.8", default-features = false, features = ["std", "alloc"] }
+arbitrary-int = "1.2"
+
+[features]
+sim = []
+board-dabao = ["bao1x-hal/board-dabao"]
+default = []
+
+[[bin]]
+name = "usb-bao1x-host"
+path = "src/main.rs"
+
+[[bin]]
+name = "bio-sim-host"
+path = "src/bin/bio-sim-host.rs"
+required-features = ["sim"]

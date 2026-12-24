@@ -920,6 +920,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "block-device"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "rkyv 0.8.8",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-api-names",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
+]
+
+[[package]]
 name = "block-padding"
 version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1454,6 +1465,51 @@ name = "cos_table"
 version = "0.1.0"
 
 [[package]]
+name = "cotton-scsi"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "765aafd8c5d2d529b553c5e76ad97c763ac364be8e0efa9e44dac5163ac8724e"
+dependencies = [
+ "bytemuck",
+ "futures",
+ "mockall",
+]
+
+[[package]]
+name = "cotton-usb-host"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3962d1bba40f767b5687b2014ee0c2773c6a22c640103692c035ccd9509be675"
+dependencies = [
+ "bytemuck",
+ "critical-section",
+ "futures",
+ "mockall",
+]
+
+[[package]]
+name = "cotton-usb-host-hid"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3d978a952a5c6871fecb07094af1a628ec43764e3c18f0b421741f65b56997bc"
+dependencies = [
+ "cotton-usb-host",
+ "futures",
+]
+
+[[package]]
+name = "cotton-usb-host-msc"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ab37bf88c38d30f8987155b35611ab64cccdddb7036cf57d1f7f19c9cd4fe61"
+dependencies = [
+ "bytemuck",
+ "cotton-scsi",
+ "cotton-usb-host",
+ "futures",
+]
+
+[[package]]
 name = "cpubits"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1961,11 +2017,13 @@ dependencies = [
  "bio-lib",
  "bytemuck",
  "crc32fast",
+ "fatfs-service",
  "keystore",
  "log",
  "num-derive 0.4.2",
  "num-traits",
  "usb-bao1x",
+ "usb-bao1x-host",
  "utralib 0.1.27",
  "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-api-log",
@@ -2399,6 +2457,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "downcast"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1435fa1053d8b2fbbe9be7e97eca7f33d37b28409959813daefc1446a14247f1"
+
+[[package]]
 name = "downcast-rs"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2773,6 +2837,29 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "25cbce373ec4653f1a01a31e8a5e5ec0c622dc27ff9c4e6606eefef5cbbed4a5"
 
 [[package]]
+name = "fatfs"
+version = "0.4.0"
+source = "git+https://github.com/rafalh/rust-fatfs.git?rev=38b3a7950bf0e765e34286d1dfe76c519ee347e2#38b3a7950bf0e765e34286d1dfe76c519ee347e2"
+dependencies = [
+ "bitflags 2.13.1",
+ "log",
+]
+
+[[package]]
+name = "fatfs-service"
+version = "0.1.0"
+dependencies = [
+ "block-device",
+ "fatfs",
+ "log",
+ "rkyv 0.8.8",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-api-log",
+ "xous-api-names",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
+]
+
+[[package]]
 name = "fdeflate"
 version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2917,6 +3004,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e13624c2627564efccf4934284bdd98cbaa14e79b0b5a141218e507b3a823456"
 dependencies = [
  "percent-encoding",
+]
+
+[[package]]
+name = "fragile"
+version = "2.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8878864ba14bb86e818a412bfd6f18f9eabd4ec0f008a28e8f7eb61db532fcf9"
+dependencies = [
+ "futures-core",
 ]
 
 [[package]]
@@ -4308,6 +4404,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "mockall"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f58d964098a5f9c6b63d0798e5372fd04708193510a7af313c22e9f29b7b620b"
+dependencies = [
+ "cfg-if",
+ "downcast",
+ "fragile",
+ "mockall_derive",
+ "predicates",
+ "predicates-tree",
+]
+
+[[package]]
+name = "mockall_derive"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ca41ce716dda6a9be188b385aa78ee5260fc25cd3802cb2a8afdc6afbe6b6dbf"
+dependencies = [
+ "cfg-if",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.87",
+]
+
+[[package]]
 name = "modals"
 version = "0.1.0"
 dependencies = [
@@ -5234,6 +5356,32 @@ checksum = "925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c"
 [[package]]
 name = "precursor-hal"
 version = "0.1.0"
+
+[[package]]
+name = "predicates"
+version = "3.1.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ada8f2932f28a27ee7b70dd6c1c39ea0675c55a36879ab92f3a715eaa1e63cfe"
+dependencies = [
+ "anstyle",
+ "predicates-core",
+]
+
+[[package]]
+name = "predicates-core"
+version = "1.0.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cad38746f3166b4031b1a0d39ad9f954dd291e7854fcc0eed52ee41a0b50d144"
+
+[[package]]
+name = "predicates-tree"
+version = "1.0.13"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d0de1b847b39c8131db0467e9df1ff60e6d0562ab8e9a16e568ad0fdb372e2f2"
+dependencies = [
+ "predicates-core",
+ "termtree",
+]
 
 [[package]]
 name = "prefsgenerator"
@@ -6865,6 +7013,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "termtree"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8f50febec83f5ee1df3015341d8bd429f2d1cc62bcba7ea2076759d315084683"
+
+[[package]]
 name = "test-spawn"
 version = "0.1.0"
 dependencies = [
@@ -7369,6 +7523,31 @@ dependencies = [
  "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
  "xous-riscv",
  "xous-usb-hid",
+]
+
+[[package]]
+name = "usb-bao1x-host"
+version = "0.1.0"
+dependencies = [
+ "arbitrary-int",
+ "bao1x-api 0.1.4",
+ "bao1x-hal",
+ "block-device",
+ "cotton-scsi",
+ "cotton-usb-host",
+ "cotton-usb-host-hid",
+ "cotton-usb-host-msc",
+ "futures",
+ "log",
+ "num-derive 0.4.2",
+ "num-traits",
+ "rkyv 0.8.8",
+ "utralib 0.1.27",
+ "xous 0.9.71 (registry+https://github.com/rust-lang/crates.io-index)",
+ "xous-api-log",
+ "xous-api-names",
+ "xous-api-ticktimer",
+ "xous-ipc 0.10.12 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]

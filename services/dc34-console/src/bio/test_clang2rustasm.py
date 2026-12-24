@@ -78,8 +78,8 @@ class ExtractAllCodeTests(unittest.TestCase):
             )
 
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("-Dasm-only=true", result.stderr)
-            self.assertNotIn("build dis", result.stderr)
+            self.assertIn("Run: python3 -m ziglang build", result.stderr)
+            self.assertIn("-Dmodule=missing", result.stderr)
 
 
 if __name__ == "__main__":

@@ -16,7 +16,8 @@ Options:
     --end-label L     End label name (default: derived from module)
     --label-base N    Starting numeric label number (default: 20)
     -o FILE           Override output file path
-    --emit-binary     Generate .bin with post-link verification and JAL repair
+    --warn-register-access  Warn about special-register operands with --emit-binary
+    --emit-binary     Generate .bin with post-link verification and JAL / %lo() repair
     --zig-exe PATH    Zig executable used for binary assembly/linking
     --emit-listing    Generate a disassembly listing
     --objdump PATH    Select the RISC-V objdump executable
@@ -58,6 +59,7 @@ STRIP_DIRECTIVES = {
     ".file",
     ".ident",
     ".addrsig",
+    ".loc",
 }
 
 # Section directives to strip (matched by substring)
@@ -111,9 +113,26 @@ def parse_args():
         help="Starting numeric label number (default: 20)",
     )
     parser.add_argument(
+        "--stack-size",
+        type=int,
+        default=256,
+        metavar="BYTES",
+        help=(
+            "Bytes reserved at the top of the 4 KiB BIO RAM for the stack; "
+            "the code/data image is limited to 0x1000 - BYTES (default: 256). "
+            "Lower this for programs with a measured smaller stack to free "
+            "image space."
+        ),
+    )
+    parser.add_argument(
         "--emit-binary",
         action="store_true",
         help="Also assemble the errata-patched code into a flat binary (<module>/<module>.bin)",
+    )
+    parser.add_argument(
+        "--warn-register-access",
+        action="store_true",
+        help="Warn about invalid BIO special-register accesses in the linked binary",
     )
     parser.add_argument(
         "--zig-exe",
@@ -132,7 +151,10 @@ def parse_args():
         metavar="PATH",
         help="RISC-V objdump for --emit-listing (default: auto-detect riscv64-*-objdump)",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.warn_register_access and not args.emit_binary:
+        parser.error("--warn-register-access requires --emit-binary")
+    return args
 
 
 def resolve_paths(args):
@@ -254,11 +276,19 @@ def extract_all_code(lines):
 # ============================================================================
 
 class DataObject:
-    def __init__(self, name, align, entries, section):
+    def __init__(self, name, align, entries, section, group=None):
         self.name    = name
         self.align   = align      # alignment in bytes
         self.entries = entries    # list of (width_bytes, int_value)
         self.section = section    # original section string
+        # The object this one was split from (see extract_rodata). Code may
+        # reach any piece at a fixed offset from the first, so the pieces of
+        # a group only ever move together.
+        self.group   = group or name
+        # Zero bytes placed after the alignment and before the label. The
+        # post-link repair sets it on a group's first piece to move the group
+        # (see auto_repair_linked_errata).
+        self.pad     = 0
 
     def __repr__(self):
         return f"DataObject({self.name!r}, align={self.align}, {len(self.entries)} entries)"
@@ -364,6 +394,30 @@ def _extract_raw_objects(lines):
                     current_obj.entries.append((1, 0))
                 continue
 
+            # .ascii "..." -- extract escaped bytes
+            ascii_m = re.match(r'\.ascii\s+"(.*)"\s*$', stripped)
+            if ascii_m:
+                s = ascii_m.group(1)
+                i = 0
+                while i < len(s):
+                    c = s[i]
+                    if c == '\\' and i + 1 < len(s):
+                        n = s[i + 1]
+                        oct_m = re.match(r'[0-7]{1,3}', s[i + 1:])
+                        if oct_m:
+                            val = int(oct_m.group(0), 8)
+                            current_obj.entries.append((1, val))
+                            i += 1 + len(oct_m.group(0))
+                            continue
+                        escapes = {'n': 10, 'r': 13, 't': 9, 'b': 8,
+                                   'e': 27, '\\': 92, '"': 34, "'": 39, '0': 0}
+                        current_obj.entries.append((1, escapes.get(n, ord(n))))
+                        i += 2
+                    else:
+                        current_obj.entries.append((1, ord(c)))
+                        i += 1
+                continue
+
             for directive, width in DATA_DIRECTIVE_WIDTH.items():
                 if stripped.startswith(directive):
                     rest = stripped[len(directive):].strip()
@@ -404,6 +458,40 @@ def extract_rodata(lines):
     alias_label_map = {}
     for alias, (base, offset) in set_aliases.items():
         alias_label_map[(base, offset)] = alias
+
+    # The compiler can fold a field offset into a relocation such as
+    # %hi(.L_MergedGlobals+196) even when no .set alias names that offset.
+    # Give every referenced offset its own synthetic label so the relocation
+    # can be resolved to a real data label instead of losing the offset.
+    raw_by_name = {obj.name: obj for obj in raw_objects}
+    reloc_offsets = {}
+    reloc_re = re.compile(r'%[a-zA-Z_]\w*\(([.\w]+)([+\-]\d+)?\)')
+    for line in lines:
+        for m in reloc_re.finditer(line):
+            base = m.group(1)
+            off = int(m.group(2)) if m.group(2) else 0
+            # Follow .set aliases to the underlying object.
+            seen = set()
+            while base in set_aliases and base not in seen:
+                seen.add(base)
+                pbase, poff = set_aliases[base]
+                base = pbase
+                off += poff
+            if off > 0:
+                reloc_offsets.setdefault(base, set()).add(off)
+    for base, offsets in reloc_offsets.items():
+        obj = raw_by_name.get(base)
+        if obj is None:
+            continue
+        total = sum(width for width, _ in obj.entries)
+        for off in sorted(offsets):
+            if off >= total or (base, off) in alias_label_map:
+                continue
+            safe = re.sub(r'[^a-zA-Z0-9_]', '_', base).lstrip('_')
+            name = f"__bio_off_{safe}_{off}"
+            while name in raw_by_name or name in set_aliases:
+                name += "_"
+            alias_label_map[(base, off)] = name
 
     # For each DataObject that has aliases at non-zero offsets, split it.
     # We emit one DataObject per contiguous sub-region between split points.
@@ -461,6 +549,7 @@ def extract_rodata(lines):
                 align   = obj.align if start_off == 0 else 1,
                 entries = entries,
                 section = obj.section,
+                group   = obj.name,
             ))
 
     return result_objects, alias_label_map
@@ -723,6 +812,9 @@ def convert_line(line, label_map, label_positions, current_line_idx, alias_label
 #     - J-type (jal): bits [24:20] = {imm[4:1], imm[11]}
 #   Other workarounds include splitting shifts, adjusting load offsets,
 #   and decomposing ALU immediates.
+#   A %lo() immediate is only known after linking: when its low five bits
+#   come out as 20, the data it points into is moved, and the image
+#   re-linked and verified (auto_repair_linked_errata).
 #
 # The patching runs after convert_line (Pass 2) and before format_output.
 # Each instruction is parsed, checked against the dispatch table, and
@@ -795,6 +887,11 @@ def _has_relocation(instr_str):
 # The problematic register numbers for Bug 1
 BUG1_BAD_REGS = {16, 17, 18, 19}
 
+# Bits [19:15] of LUI/AUIPC also act when they equal 20 (halt until the
+# next quantum) or 30 (wait for an event while the event mask is not 0).
+# The mask is not known here, so 30 is always patched.
+U_TYPE_BAD_RS1 = BUG1_BAD_REGS | {20, 30}
+
 def _u_type_phantom_rs1(imm20):
     """
     For U-type (lui/auipc), check if bits [19:15] of the encoded instruction
@@ -803,7 +900,25 @@ def _u_type_phantom_rs1(imm20):
     So instruction bits [19:15] = imm[7:3].
     """
     field = (imm20 >> 3) & 0x1F
-    return field in BUG1_BAD_REGS
+    return field in U_TYPE_BAD_RS1
+
+
+def _u_type_comment(original_instr, imm20, has_rs1, has_bug2):
+    """Errata comment for a patched lui/auipc. Fields 20 and 30 in bits
+    [19:15] are not part of BUG 1 and get their own name."""
+    field = (imm20 >> 3) & 0x1F
+    bugs = []
+    if has_rs1:
+        bugs.append("B1:phantom-rs1" if field in BUG1_BAD_REGS else
+                    "phantom-rs1-quantum" if field == 20 else
+                    "phantom-rs1-event")
+    if has_bug2:
+        bugs.append("B2:bits24:20=20")
+    detail = "+".join(bugs)
+    if has_rs1 and field not in BUG1_BAD_REGS:
+        return f"// ERRATA {bugs[0]} patch: {original_instr} ({detail})"
+    bug_id = "1+2" if (has_rs1 and has_bug2) else ("1" if has_rs1 else "2")
+    return _make_errata_comment(original_instr, bug_id, detail)
 
 
 def _j_type_phantom_rs1(imm21):
@@ -996,12 +1111,6 @@ def _patch_lui(mnemonic, operands, original_instr):
     if not has_bug1 and not has_bug2:
         return None  # safe
 
-    bugs = []
-    if has_bug1:
-        bugs.append("B1:phantom-rs1")
-    if has_bug2:
-        bugs.append("B2:bits24:20=20")
-    bug_desc = "+".join(bugs)
 
     # Build fixup instructions
     safe_imm20 = imm20
@@ -1014,7 +1123,7 @@ def _patch_lui(mnemonic, operands, original_instr):
     fixup_instrs = _build_constant_in_reg(ERRATA_TEMP, diff)
 
     result = []
-    comment = _make_errata_comment(original_instr, "1+2" if (has_bug1 and has_bug2) else ("1" if has_bug1 else "2"), bug_desc)
+    comment = _u_type_comment(original_instr, imm20, has_bug1, has_bug2)
     result.append((None, comment))
 
     # Step 1: lui with safe immediate (may be 0, that's fine)
@@ -1064,12 +1173,6 @@ def _patch_auipc(mnemonic, operands, original_instr):
     if not has_bug1 and not has_bug2:
         return None
 
-    bugs = []
-    if has_bug1:
-        bugs.append("B1:phantom-rs1")
-    if has_bug2:
-        bugs.append("B2:bits24:20=20")
-    bug_desc = "+".join(bugs)
 
     safe_imm20 = imm20
     if has_bug1:
@@ -1080,7 +1183,7 @@ def _patch_auipc(mnemonic, operands, original_instr):
     diff = (imm20 - safe_imm20) & 0xFFFFF
 
     result = []
-    comment = _make_errata_comment(original_instr, "1+2" if (has_bug1 and has_bug2) else ("1" if has_bug1 else "2"), bug_desc)
+    comment = _u_type_comment(original_instr, imm20, has_bug1, has_bug2)
     result.append((None, comment))
 
     # auipc with safe immediate - this captures PC correctly
@@ -1462,13 +1565,16 @@ def p2align_power(align_bytes):
 
 
 def format_asm_output(fn_name, converted_lines, data_objects, label_map,
-                      jal_marker_indices=()):
+                      marker_indices=()):
     """
     Emit a standard RISC-V .s file from the converted + errata-patched lines,
     suitable for assembling into a flat binary.
 
     Numeric labels (e.g. "20:", "20f", "20b") are valid GNU/LLVM assembler
     syntax, so no translation of label references is needed.
+
+    marker_indices: lines whose linked address the probe link should report,
+    in a footer after the code-end marker.
     """
     parts = []
     parts.append(f"# AUTOGENERATED on {datetime.now().isoformat()} - do not edit directly!")
@@ -1485,7 +1591,7 @@ def format_asm_output(fn_name, converted_lines, data_objects, label_map,
     parts.append("    .p2align 2")
     parts.append("")
 
-    marker_set = set(jal_marker_indices)
+    marker_set = set(marker_indices)
 
     filtered = [
         (i, instr, comment)
@@ -1531,6 +1637,8 @@ def format_asm_output(fn_name, converted_lines, data_objects, label_map,
         parts.append("")
         parts.append(f"    # rodata: {obj.name} ({len(words)} words)")
         parts.append(f"    .p2align {pow2}")
+        if obj.pad:
+            parts.append(f"    .zero {obj.pad}  # BUG2 workaround: moves {obj.group}")
         parts.append(f"{num}:  # {obj.name}")
         for w in words:
             parts.append(f"    .word 0x{w:08x}")
@@ -1628,38 +1736,35 @@ def assemble_to_listing(asm_path, obj_path, dis_path, zig_exe, objdump_exe, star
 
 
 def assemble_to_binary(asm_path, ld_path, bin_path, zig_exe,
-                       *, marker_words=0, verify=True):
+                       *, marker_words=0, verify=True, image_limit=0xF00, warn_register_access=False):
     """
     Assemble + link the generated .s file into a flat binary using zig cc.
 
     The linker script uses OUTPUT_FORMAT(binary) so lld writes the flat image
-    directly - no objcopy step needed.  Origin 0x0, max code size 0xF00 bytes
-    (stack occupies 0xF00-0xFFF, 256 bytes, growing downward from 0x1000).
+    directly - no objcopy step needed.  Origin 0x0; the image (code + data)
+    is limited to image_limit bytes, leaving 0x1000 - image_limit bytes at
+    the top of the 4 KiB RAM for the downward-growing stack.
     """
     import subprocess
 
     # Reserve a 4-byte code-end marker and one 4-byte address
-    # per marked symbolic jump during the temporary probe link.
-    # The final image remains limited to 0xF00 bytes.
-    linker_script = """OUTPUT_FORMAT(binary)
+    # per marked instruction (symbolic jumps and %lo() users)
+    # during the temporary probe link.
+    # The final image remains limited to image_limit bytes.
+    linker_script = f"""OUTPUT_FORMAT(binary)
 ENTRY(0)
-MEMORY {
-    MEM : ORIGIN = 0x00000000, LENGTH = 0xF04
-}
-SECTIONS {
+MEMORY {{
+    MEM : ORIGIN = 0x00000000, LENGTH = 0x{image_limit + 4 + 4 * marker_words:X}
+}}
+SECTIONS {{
     . = 0x0;
-    .text   : { *(.text*)   } > MEM
-    .rodata : { *(.rodata*) } > MEM
-    .data   : { *(.data*)   } > MEM
-    .bio_metadata : { *(.bio_metadata) } > MEM
-    /DISCARD/ : { *(.eh_frame*) *(.note*) *(.comment) }
-}
+    .text   : {{ *(.text*)   }} > MEM
+    .rodata : {{ *(.rodata*) }} > MEM
+    .data   : {{ *(.data*)   }} > MEM
+    .bio_metadata : {{ *(.bio_metadata) }} > MEM
+    /DISCARD/ : {{ *(.eh_frame*) *(.note*) *(.comment) }}
+}}
 """
-    if marker_words:
-        linker_script = linker_script.replace(
-            "LENGTH = 0xF04",
-            f"LENGTH = 0x{0xF04 + 4 * marker_words:X}",
-        )
 
     with open(ld_path, "w") as f:
         f.write(linker_script)
@@ -1691,7 +1796,7 @@ SECTIONS {
     if not verify:
         return
     try:
-        code_end = check_linked_binary(bin_path)
+        code_end = check_linked_binary(bin_path, image_limit=image_limit, on_errata="error", warn_register_access=warn_register_access)
     except (ValueError, OSError) as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
         try:
@@ -1706,9 +1811,13 @@ SECTIONS {
         file=sys.stderr,
     )
     size = os.path.getsize(bin_path)
-    headroom = 0xF00 - size
+    headroom = image_limit - size
     if headroom < 128:
-        print(f"  WARNING: only {headroom} bytes of code space remaining!", file=sys.stderr)
+        print(
+            f"  WARNING: only {headroom} bytes of code space remaining "
+            f"(image limit 0x{image_limit:X})!",
+            file=sys.stderr,
+        )
 
 
 def format_output(fn_name, start_label, end_label, converted_lines, data_objects, label_map):
@@ -1765,6 +1874,8 @@ def format_output(fn_name, start_label, end_label, converted_lines, data_objects
         parts.append(f"    // --- rodata: {obj.name} ({len(obj.entries)} entries, {len(words)} words) ---")
         # parts.append(f'    ".section {obj.section}",') # don't emit this, we want the data in-lined
         parts.append(f'    ".p2align {pow2}",')
+        if obj.pad:
+            parts.append(f'    ".zero {obj.pad}", // BUG2 workaround: moves {obj.group}')
         parts.append(f'    "{num}:", // {obj.name}')
 
         is_last_obj = (oi == len(data_objects) - 1)
@@ -1845,27 +1956,61 @@ def _insert_jal_nops(lines, indices):
     return result
 
 
-def auto_repair_symbolic_jals(fn_name, converted_lines,
-                               data_objects, label_map,
-                               zig_exe, zig_out):
-    """Iteratively repair unsafe symbolic JALs using linked addresses."""
+def _lo_reloc_indices(lines):
+    """Find instructions with a %lo() immediate, known only after linking."""
+    return [
+        i for i, (instr, _) in enumerate(lines)
+        if instr is not None and "%lo(" in instr
+    ]
+
+
+def _lo_target(instr, objects_by_label):
+    """Return the data object a %lo() immediate points at, or None."""
+    match = re.search(r"%lo\((\d+)[bf]\)", instr or "")
+    if not match:
+        return None
+    return objects_by_label.get(int(match.group(1)))
+
+
+def auto_repair_linked_errata(fn_name, converted_lines,
+                              data_objects, label_map,
+                              zig_exe, zig_out, image_limit=0xF00):
+    """Iteratively repair unsafe symbolic JALs using linked addresses.
+
+    Also repairs BUG2 in %lo() immediates, whose values only the linker
+    knows. Such an immediate is the low part of a data address, so the data
+    moves instead: the group it points into gets zero bytes in front, one
+    step of its alignment per round (DataObject.pad, set in place on
+    data_objects). Data follows the code, so no instruction moves. JALs are
+    repaired first, because the NOPs move all of the data.
+
+    Returns (lines, JALs repaired, probed image or None).
+    """
     import tempfile
     from pathlib import Path
     from bio_errata_check import scan_linked_code
 
     lines = list(converted_lines)
     repaired_count = 0
-    max_rounds = 8
+    # A few rounds for the JALs, and at most eight for each group moved.
+    max_rounds = 32
+
+    objects_by_label = {label_map[obj.name]: obj for obj in data_objects}
+    group_head = {}
+    for obj in data_objects:
+        group_head.setdefault(obj.group, obj)
 
     for attempt in range(max_rounds + 1):
-        markers = _symbolic_jal_indices(lines)
+        markers = sorted(
+            set(_symbolic_jal_indices(lines)) | set(_lo_reloc_indices(lines))
+        )
 
         if not markers:
             return lines, repaired_count, None
 
         asm_text = format_asm_output(
             fn_name, lines, data_objects, label_map,
-            jal_marker_indices=markers,
+            marker_indices=markers,
         )
 
         with tempfile.TemporaryDirectory(
@@ -1881,6 +2026,7 @@ def auto_repair_symbolic_jals(fn_name, converted_lines,
             assemble_to_binary(
                 str(asm), str(ld), str(binary), zig_exe,
                 marker_words=len(markers), verify=False,
+                image_limit=image_limit,
             )
             linked = binary.read_bytes()
 
@@ -1897,8 +2043,10 @@ def auto_repair_symbolic_jals(fn_name, converted_lines,
         ]
         code_end = int.from_bytes(footer[-4:], "little")
 
-        if len(image) > 0xF00:
-            raise ValueError("BIO image exceeds 0xF00 bytes")
+        if len(image) > image_limit:
+            raise ValueError(
+                f"BIO image exceeds 0x{image_limit:X} bytes: {len(image)} bytes"
+            )
 
         if (len(set(addresses)) != len(addresses)
                 or any(pc % 2 or pc >= code_end for pc in addresses)):
@@ -1910,25 +2058,52 @@ def auto_repair_symbolic_jals(fn_name, converted_lines,
             return lines, repaired_count, image
 
         if attempt == max_rounds:
-            raise ValueError("JAL repair did not converge")
+            raise ValueError("JAL and %lo() repair did not converge")
 
         index_by_pc = dict(zip(addresses, markers))
         bad_indices = set()
+        moves = []
 
         for pc, word, kind in issues:
-            if (word & 0x7F) != 0x6F or pc not in index_by_pc:
+            index = index_by_pc.get(pc)
+            target = None
+            if index is not None and (word & 0x7F) == 0x6F:
+                bad_indices.add(index)
+                continue
+            if index is not None and kind.startswith("BUG2"):
+                target = _lo_target(lines[index][0], objects_by_label)
+            if target is None:
                 raise ValueError(
                     f"Cannot auto-repair instruction "
                     f"0x{pc:04x}=0x{word:08x} ({kind})"
                 )
-            bad_indices.add(index_by_pc[pc])
+            moves.append(group_head[target.group])
 
-        lines = _insert_jal_nops(lines, bad_indices)
-        repaired_count += len(bad_indices)
+        if bad_indices:
+            lines = _insert_jal_nops(lines, bad_indices)
+            repaired_count += len(bad_indices)
+
+            print(
+                f"  JAL auto-repair pass {attempt + 1}: "
+                f"{len(bad_indices)} JAL(s)",
+                file=sys.stderr,
+            )
+            continue
+
+        # Move the first group a bad %lo() points into. That moves every
+        # later group too, so those are looked at again in the next round.
+        head = min(moves, key=lambda obj: data_objects.index(obj))
+        step = max(4, head.align)
+        if head.pad + step >= 32:
+            raise ValueError(
+                f"No position of {head.group} keeps 20 out of the low five "
+                f"bits of every %lo() that points into it"
+            )
+        head.pad += step
 
         print(
-            f"  JAL auto-repair pass {attempt + 1}: "
-            f"{len(bad_indices)} JAL(s)",
+            f"  %lo auto-repair pass {attempt + 1}: "
+            f"{head.group} moved by {head.pad} bytes",
             file=sys.stderr,
         )
 
@@ -1941,6 +2116,14 @@ def auto_repair_symbolic_jals(fn_name, converted_lines,
 
 def main():
     args = parse_args()
+    if args.stack_size < 1 or args.stack_size > 0x1000:
+        print(
+            f"Error: --stack-size must be between 1 and 4096 bytes "
+            f"(got {args.stack_size})",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    image_limit = 0x1000 - args.stack_size
 
     input_path, output_path, fn_name, start_label, end_label = resolve_paths(args)
 
@@ -2044,14 +2227,15 @@ def main():
 
         try:
             converted, repair_count, probed_image = (
-                auto_repair_symbolic_jals(
+                auto_repair_linked_errata(
                     fn_name, converted, data_objects,
                     label_map, args.zig_exe, args.zig_out,
+                    image_limit=image_limit,
                 )
             )
         except (ValueError, OSError) as exc:
             print(
-                f"[ERROR] JAL auto-repair failed: {exc}",
+                f"[ERROR] Post-link auto-repair failed: {exc}",
                 file=sys.stderr,
             )
             sys.exit(1)
@@ -2066,10 +2250,22 @@ def main():
             f"  automatically repaired JALs: {repair_count}",
             file=sys.stderr,
         )
+    for obj in data_objects:
+        if obj.pad:
+            print(
+                f"  moved for BUG2 in %lo(): {obj.group} "
+                f"(+{obj.pad} bytes)",
+                file=sys.stderr,
+            )
 
     print(f"  input:  {input_path}", file=sys.stderr)
     print(f"  fn:     {fn_name}()", file=sys.stderr)
     print(f"  labels: {start_label} / {end_label}", file=sys.stderr)
+    print(
+        f"  stack:  {args.stack_size} bytes reserved "
+        f"(image limit 0x{image_limit:X})",
+        file=sys.stderr,
+    )
     num_instrs = sum(1 for instr, _ in converted if instr is not None)
     print(f"  instructions: {num_instrs}", file=sys.stderr)
     func_labels = [n for n in label_map if not n.startswith('.') and n not in data_names]
@@ -2098,7 +2294,10 @@ def main():
             except FileNotFoundError:
                 pass
 
-            assemble_to_binary(asm_out, ld_out, bin_out, args.zig_exe)
+            assemble_to_binary(
+                asm_out, ld_out, bin_out, args.zig_exe,
+                image_limit=image_limit, warn_register_access=args.warn_register_access
+            )
             if probed_image is not None:
                 with open(bin_out, "rb") as f:
                     final_image = f.read()

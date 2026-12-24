@@ -1,0 +1,17 @@
+[package]
+name = "fatfs-service"
+version = "0.1.0"
+edition = "2021"
+description = "FAT filesystem service and std::fs provider for Xous"
+
+[dependencies]
+fatfs = { git = "https://github.com/rafalh/rust-fatfs.git", rev = "38b3a7950bf0e765e34286d1dfe76c519ee347e2", default-features = false, features = ["alloc", "lfn", "unicode"] }
+block-device = { path = "../../libs/block-device" }
+log = "0.4.14"
+rkyv = { version = "0.8.8", default-features = false, features = ["std", "alloc"] }
+
+[target.'cfg(target_os = "xous")'.dependencies]
+xous = "0.9.71"
+xous-names = { package = "xous-api-names", version = "0.9.73" }
+xous-ipc = "0.10.12"
+log-server = { package = "xous-api-log", version = "0.1.71" }

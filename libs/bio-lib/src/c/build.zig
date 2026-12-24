@@ -16,6 +16,21 @@ pub fn build(b: *std.Build) void {
         "Stop after emitting .s; do not run clang2rustasm.py",
     ) orelse false;
 
+    // always emit binary for this variant of the script
+    const emit_binary = true;
+
+    // -Demit-listing=<bool>: also produce an objdump-style .dis listing next to
+    // the .bin/.rs. On by default so every build yields the full artifact set
+    // (.bin/.rs/.dis) under one module root name. The listing needs a RISC-V
+    // objdump (binutils-riscv64-*); when none is found, clang2rustasm.py warns
+    // and skips the .dis rather than failing the build. Pass -Demit-listing=false
+    // to suppress it.
+    const emit_listing = b.option(
+        bool,
+        "emit-listing",
+        "Emit an objdump-style disassembly listing (default true; skipped if no riscv objdump)",
+    ) orelse true;
+
     const main_c_path = b.pathJoin(&.{ module_name, "main.c" });
 
     // -- Step 1: emit assembly ----------------------------------------
@@ -70,6 +85,15 @@ pub fn build(b: *std.Build) void {
         module_name,
     });
     py_cmd.has_side_effects = true;
+    if (emit_binary) {
+        py_cmd.addArg("--emit-binary");
+    }
+    if (emit_listing) {
+        py_cmd.addArg("--emit-listing");
+    }
+    if (emit_binary or emit_listing) {
+        py_cmd.addArgs(&.{ "--zig-exe", b.graph.zig_exe });
+    }
     py_cmd.step.dependOn(&install_dis.step);
 
     // -- Default step: full pipeline or asm-only ----------------------
@@ -80,6 +104,20 @@ pub fn build(b: *std.Build) void {
         b.default_step.dependOn(&install_dis.step);
     } else {
         b.default_step.dependOn(&py_cmd.step);
+
+        // Step 2b: rewrite ABI register names in the .dis listing.
+        if (emit_listing) {
+            const dis_path = b.pathFromRoot(b.fmt("{s}/{s}.dis", .{ module_name, module_name }));
+            const regs_cmd = b.addSystemCommand(&.{
+                "python3",
+                b.pathFromRoot("map_regs.py"),
+                dis_path,
+                dis_path,   // same path → in-place substitution
+            });
+            regs_cmd.has_side_effects = true;
+            regs_cmd.step.dependOn(&py_cmd.step);
+            b.default_step.dependOn(&regs_cmd.step);
+        }
     }
 }
 

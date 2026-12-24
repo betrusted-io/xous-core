@@ -1004,8 +1004,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             builder.add_services(&get_cratespecs());
         }
 
-        Some("dabao") => {
+        Some("dabao") | Some("dabao-usb-host") => {
             let board = "board-dabao";
+            let usb_host = task.as_deref() == Some("dabao-usb-host");
             let sigblock_size = bao1x_api::signatures::SIGBLOCK_LEN;
             update_flash_origin(
                 "loader/src/platform/bao1x/link.x",
@@ -1020,17 +1021,34 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             builder.set_sigblock_size(sigblock_size);
 
             // minimal set of services for app development on a dabao. Need to save space for the app itself!
-            let bao_rram_pkgs =
+            let bao_rram_pkgs = if usb_host {
+                [
+                    "xous-ticktimer",
+                    "keystore",
+                    "xous-log",
+                    "xous-names",
+                    "usb-bao1x",
+                    "usb-bao1x-host",
+                    "fatfs-service",
+                    "bao1x-hal-service",
+                ]
+                .to_vec()
+            } else {
                 ["xous-ticktimer", "keystore", "xous-log", "xous-names", "usb-bao1x", "bao1x-hal-service"]
-                    .to_vec();
-            let bao_app_pkgs: Vec<&'static str> = [].to_vec();
+                    .to_vec()
+            };
+            let bao_app_pkgs: Vec<&'static str> = if usb_host { vec!["dabao-console"] } else { vec![] };
+
+            if usb_host {
+                builder.add_detached_app_feature("dabao-console/usb-host");
+            }
 
             builder.add_loader_feature("debug-print");
             builder.add_kernel_feature("v2p");
             builder.add_kernel_feature("print-panics");
             builder.add_kernel_feature("debug-proc");
             match task.as_deref() {
-                Some("dabao") => builder.target_bao1x_soc(),
+                Some("dabao") | Some("dabao-usb-host") => builder.target_bao1x_soc(),
                 _ => panic!("should be unreachable"),
             };
 
@@ -1221,6 +1239,7 @@ Hardware images:
  tiny                    Precursor tiny image. For testing with services built out-of-tree.
  baosec                  Baosec application target image.
  dabao                   Dabao application target image.
+ dabao-usb-host          Dabao USB host test image (implies dabao-console with usb-host).
  bao1x-baremetal-baosec  Baremetal image for baosec boards.
  bao1x-baremetal-dabao   Baremetal image for dabao boards.
  bao1x-erasure-dabao     Erasure experimental image for dabao boards.

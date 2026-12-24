@@ -166,6 +166,22 @@ impl BioSharedState {
     /// API is more ergonomic to use than e.g. the generic case
     /// of passing Option<bool> for every core state to additionally
     /// specify if the core should be changed or left alone.
+    /// Reconfigure one core's quantum divider at runtime, preserving the
+    /// external-clock bits of all other cores.
+    pub fn set_core_clock_hz(&mut self, core: BioCore, target_freq: u32) -> u32 {
+        let (div_int, div_frac, actual_freq) = self.compute_dividers(target_freq, true);
+        let sfr_value = (div_int as u32) << 16 | (div_frac as u32) << 8;
+        match core {
+            BioCore::Core0 => self.bio.wo(utralib::utra::bio_bdma::SFR_QDIV0, sfr_value),
+            BioCore::Core1 => self.bio.wo(utralib::utra::bio_bdma::SFR_QDIV1, sfr_value),
+            BioCore::Core2 => self.bio.wo(utralib::utra::bio_bdma::SFR_QDIV2, sfr_value),
+            BioCore::Core3 => self.bio.wo(utralib::utra::bio_bdma::SFR_QDIV3, sfr_value),
+        };
+        let ext = self.bio.r(utralib::utra::bio_bdma::SFR_EXTCLOCK);
+        self.bio.wo(utralib::utra::bio_bdma::SFR_EXTCLOCK, ext & !(1u32 << core as u32));
+        actual_freq
+    }
+
     #[inline(never)]
     pub fn set_core_run_states(&mut self, cores: [bool; 4]) {
         self.bio.wo(utra::bio_bdma::SFR_CTRL, 0); // turn off all the cores first

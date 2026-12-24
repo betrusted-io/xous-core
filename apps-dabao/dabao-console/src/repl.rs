@@ -84,7 +84,7 @@ impl Repl {
         // side effect our commands
         // take the input and pass it on to the various command parsers, and attach result
         if let Some(local) = &mut self.input {
-            println!("[console] {}", local);
+            println!("[xous-console] {}", local);
             match self.env.dispatch(Some(local), None) {
                 Ok(Some(res)) => println!("{}\r", res),
                 Ok(None) => println!("\r"),

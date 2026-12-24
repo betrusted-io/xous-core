@@ -98,6 +98,51 @@ fn bio_service() {
                 }
             }
 
+            BioOp::SetCoreClock => {
+                if let Some(scalar) = msg_opt.as_mut().unwrap().body.scalar_message_mut() {
+                    let core: BioCore = scalar.arg1.into();
+                    let hz = scalar.arg2 as u32;
+                    bio_ss.set_core_clock_hz(core, hz);
+                }
+            }
+
+            BioOp::GetExtClock => {
+                if let Some(scalar) = msg_opt.as_mut().unwrap().body.scalar_message_mut() {
+                    scalar.arg1 = bio_ss.bio.r(utralib::utra::bio_bdma::SFR_EXTCLOCK) as usize;
+                }
+            }
+
+            BioOp::GetCtrl => {
+                if let Some(scalar) = msg_opt.as_mut().unwrap().body.scalar_message_mut() {
+                    scalar.arg1 = bio_ss.bio.r(utralib::utra::bio_bdma::SFR_CTRL) as usize;
+                }
+            }
+
+            BioOp::GetEventStatus => {
+                if let Some(scalar) = msg_opt.as_mut().unwrap().body.scalar_message_mut() {
+                    scalar.arg1 = bio_ss.bio.r(utralib::utra::bio_bdma::SFR_EVENT_STATUS) as usize;
+                }
+            }
+
+            BioOp::GetDebug => {
+                if let Some(scalar) = msg_opt.as_mut().unwrap().body.scalar_message_mut() {
+                    let core = BioCore::from(scalar.arg1);
+                    scalar.arg1 = match core {
+                        BioCore::Core0 => bio_ss.bio.r(utralib::utra::bio_bdma::SFR_DBG0),
+                        BioCore::Core1 => bio_ss.bio.r(utralib::utra::bio_bdma::SFR_DBG1),
+                        BioCore::Core2 => bio_ss.bio.r(utralib::utra::bio_bdma::SFR_DBG2),
+                        BioCore::Core3 => bio_ss.bio.r(utralib::utra::bio_bdma::SFR_DBG3),
+                    } as usize;
+                }
+            }
+
+            BioOp::PeekSfr => {
+                if let Some(scalar) = msg_opt.as_mut().unwrap().body.scalar_message_mut() {
+                    let reg = utralib::Register::new(scalar.arg1, 0xffff_ffff);
+                    scalar.arg1 = bio_ss.bio.r(reg) as usize;
+                }
+            }
+
             BioOp::GetCoreHandle => {
                 if let Some(scalar) = msg_opt.as_mut().unwrap().body.scalar_message_mut() {
                     let index = scalar.arg1;

@@ -29,6 +29,86 @@ impl CoreCsr {
     }
 }
 
+impl Bio {
+    /// Change a core's quantum frequency at runtime (keeps other cores'
+    /// external clock selections intact).
+    pub fn set_core_clock_hz(&self, core: BioCore, hz: u32) {
+        send_message(
+            self.conn,
+            Message::new_blocking_scalar(
+                BioOp::SetCoreClock.to_usize().unwrap(),
+                core as usize,
+                hz as usize,
+                0,
+                0,
+            ),
+        )
+        .expect("SetCoreClock failed");
+    }
+
+    /// Read the BIO SFR_CTRL register (core run state).
+    pub fn ctrl(&self) -> u32 {
+        match send_message(
+            self.conn,
+            Message::new_blocking_scalar(BioOp::GetCtrl.to_usize().unwrap(), 0, 0, 0, 0),
+        )
+        .expect("GetCtrl failed")
+        {
+            xous::Result::Scalar5(_, v, _, _, _) => v as u32,
+            _ => 0,
+        }
+    }
+
+    pub fn event_status(&self) -> u32 {
+        match send_message(
+            self.conn,
+            Message::new_blocking_scalar(BioOp::GetEventStatus.to_usize().unwrap(), 0, 0, 0, 0),
+        )
+        .expect("GetEventStatus failed")
+        {
+            xous::Result::Scalar5(_, v, _, _, _) => v as u32,
+            _ => 0,
+        }
+    }
+
+    pub fn peek_sfr(&self, word_offset: usize) -> u32 {
+        match send_message(
+            self.conn,
+            Message::new_blocking_scalar(BioOp::PeekSfr.to_usize().unwrap(), word_offset, 0, 0, 0),
+        )
+        .expect("PeekSfr failed")
+        {
+            xous::Result::Scalar5(_, v, _, _, _) => v as u32,
+            _ => 0,
+        }
+    }
+
+    pub fn debug_word(&self, core: BioCore) -> u32 {
+        match send_message(
+            self.conn,
+            Message::new_blocking_scalar(BioOp::GetDebug.to_usize().unwrap(), core as usize, 0, 0, 0),
+        )
+        .expect("GetDebug failed")
+        {
+            xous::Result::Scalar5(_, v, _, _, _) => v as u32,
+            _ => 0,
+        }
+    }
+
+    /// Read the BIO SFR_EXTCLOCK register (external clock pins + use bits).
+    pub fn extclock(&self) -> u32 {
+        match send_message(
+            self.conn,
+            Message::new_blocking_scalar(BioOp::GetExtClock.to_usize().unwrap(), 0, 0, 0, 0),
+        )
+        .expect("GetExtClock failed")
+        {
+            xous::Result::Scalar5(_, v, _, _, _) => v as u32,
+            _ => 0,
+        }
+    }
+}
+
 #[cfg(feature = "std")]
 impl<'a> BioApi<'a> for Bio {
     fn init_core(
