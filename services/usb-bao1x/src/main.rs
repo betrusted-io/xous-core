@@ -594,9 +594,13 @@ pub(crate) fn main_hw() -> ! {
                 }
             }),
             Opcode::IrqSerialRx => {
-                if let Some(scalar) = msg.body.scalar_message() {
-                    let valid_bytes = scalar.arg1;
-                    serial_buf.extend_from_slice(&cu.serial_rx[..valid_bytes]);
+                if msg.body.scalar_message().is_some() {
+                    // The message says only that data arrived. An earlier message may already
+                    // have taken it, and then there is nothing to hand to a listener.
+                    cu.serial_take_rx_irq_safe(&mut serial_buf);
+                    if serial_buf.is_empty() {
+                        continue;
+                    }
                     match serial_listen_mode {
                         SerialListenMode::NoListener => {
                             match std::str::from_utf8(&serial_buf) {
