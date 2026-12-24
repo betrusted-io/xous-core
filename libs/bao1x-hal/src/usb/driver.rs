@@ -1191,6 +1191,23 @@ impl CorigineUsb {
         }
     }
 
+    /// Clear software-side transfer bookkeeping without touching endpoint
+    /// allocations (max_packet_size/ep_meta).
+    ///
+    /// The UDC TRB rings and endpoint contexts are reinitialized on a bus reset
+    /// and on Set Address. The application-buffer ring indices must be cleared
+    /// at the same time; otherwise a slot that was in flight when the host
+    /// reset the bus (or an aborted completion that was never retired) leaves
+    /// `enq != deq` forever, and every later get_app_buf_ptr() returns None
+    /// (WouldBlock) for that endpoint.
+    pub fn reset_transfer_state(&mut self) {
+        self.app_enq_index.fill(0);
+        self.app_deq_index.fill(0);
+        self.app_ptr.fill(None);
+        self.setup = None;
+        self.setup_tag = 0;
+    }
+
     pub fn reset(&mut self) {
         #[cfg(not(feature = "std"))]
         {
@@ -1265,6 +1282,7 @@ impl CorigineUsb {
             dummy += unsafe { self.csr.base().add(i).read_volatile() };
         }
         println!("USB reset done: {:x}", dummy);
+        self.reset_transfer_state();
     }
 
     pub fn init(&mut self, speed: Option<PortSpeed>) {
@@ -1276,6 +1294,7 @@ impl CorigineUsb {
             )
         };
         ifram_slice.fill(0);
+        self.reset_transfer_state();
 
         self.csr.rmwf(USBCMD_INT_ENABLE, 0);
         self.csr.rmwf(USBCMD_RUN_STOP, 0);
@@ -2545,7 +2564,16 @@ impl UsbBus for CorigineWrapper {
         crate::println!("set address {}", addr);
         #[cfg(feature = "verbose-debug")]
         crate::println!(" ******** set address");
-        self.core().set_addr(addr, CRG_INT_TARGET);
+        {
+            let mut hw = self.core();
+            // ep_enable()/ep_disable() below reinitialize every endpoint's
+            // hardware ring, so start the software app-buffer state empty too.
+            hw.reset_transfer_state();
+            hw.set_addr(addr, CRG_INT_TARGET);
+        }
+        for ready in self.ep_out_ready.iter() {
+            ready.store(false, Ordering::SeqCst);
+        }
         self.address_is_set.store(true, Ordering::SeqCst);
 
         // this core has a quirk that you can't actually enable the endpoints until *after* the address
@@ -2986,8 +3014,8 @@ pub fn handle_event_inner(this: &mut CorigineUsb, event_trb: &mut EventTrbS) -> 
                     ret = CrgEvent::None;
                 }
             } else if pei >= 2 {
+                let ep = pei as u16 / 2;
                 if comp_code == CompletionCode::Success || comp_code == CompletionCode::ShortPacket {
-                    let ep = pei as u16 / 2;
                     let ep_onehot = 1u16 << ep;
                     #[cfg(feature = "verbose-debug")]
                     crate::println!(
@@ -3017,10 +3045,27 @@ pub fn handle_event_inner(this: &mut CorigineUsb, event_trb: &mut EventTrbS) -> 
                         this.retire_app_buf_ptr(ep as u8, CRG_IN);
                         ret = CrgEvent::Data(0, ep_onehot, 0)
                     }
-                } else if comp_code == CompletionCode::MissedServiceError {
-                    crate::println!("MissedServiceError");
                 } else {
-                    crate::println!("EventTransfer {:?} event not handled", comp_code);
+                    // A transfer aborted by the host (for example a stopped
+                    // transfer during a bus reset) will never produce a normal
+                    // completion, so release any IN app-buffer slot here too.
+                    // If the ring was already emptied (e.g. by a reset after
+                    // the transfer was queued), do not turn deq > enq into a
+                    // permanently busy ring.
+                    if dir != USB_RECV {
+                        let ring_pei = CorigineUsb::pei(ep as u8, CRG_IN);
+                        if this.app_enq_index[ring_pei] > this.app_deq_index[ring_pei] {
+                            this.retire_app_buf_ptr(ep as u8, CRG_IN);
+                        } else {
+                            this.app_enq_index[ring_pei] = 0;
+                            this.app_deq_index[ring_pei] = 0;
+                        }
+                    }
+                    if comp_code == CompletionCode::MissedServiceError {
+                        crate::println!("MissedServiceError");
+                    } else {
+                        crate::println!("EventTransfer {:?} event not handled", comp_code);
+                    }
                 }
             }
         }

@@ -359,6 +359,10 @@ pub(crate) fn composite_handler(_irq_no: usize, arg: *mut usize) {
                             ready.store(false, Ordering::SeqCst);
                         }
                         usb.wrapper.address_is_set.store(false, Ordering::SeqCst);
+                        // Any in-flight non-EP0 transfer may not complete after
+                        // a bus reset; clear the app-buffer ring state or the
+                        // endpoint stays permanently WouldBlock.
+                        corigine_usb.reset_transfer_state();
                     }
                 }
 
