@@ -6,8 +6,7 @@ Usage:
     python3 clang2rustasm.py <module>  [options]
 
   <module> is a subdirectory name such as "math_test".
-  The script looks for zig-out/<module>.s (produced by
-  "zig build -Dmodule=<module> -Dasm-only=true")
+  The script looks for zig-out/<module>.s (produced by "zig build dis -Dmodule=<module>")
   and writes the converted Rust source to <module>/<module>.rs.
 
 Options:
@@ -17,6 +16,11 @@ Options:
     --end-label L     End label name (default: derived from module)
     --label-base N    Starting numeric label number (default: 20)
     -o FILE           Override output file path
+    --warn-register-access  Warn about special-register operands with --emit-binary
+    --emit-binary     Generate .bin with post-link verification and JAL / %lo() repair
+    --zig-exe PATH    Zig executable used for binary assembly/linking
+    --emit-listing    Generate a disassembly listing
+    --objdump PATH    Select the RISC-V objdump executable
 """
 
 import argparse
@@ -24,6 +28,7 @@ import re
 import sys
 import os
 from datetime import datetime
+from bio_errata_check import check_linked_binary
 
 # ============================================================================
 # Register translation: x16-x31 ABI names -> raw xN form
@@ -51,10 +56,10 @@ HIGH_REG_MAP = {
 # Directives to strip entirely
 STRIP_DIRECTIVES = {
     ".attribute",
-    ".cfi",
     ".file",
     ".ident",
     ".addrsig",
+    ".loc",
 }
 
 # Section directives to strip (matched by substring)
@@ -108,9 +113,26 @@ def parse_args():
         help="Starting numeric label number (default: 20)",
     )
     parser.add_argument(
+        "--stack-size",
+        type=int,
+        default=256,
+        metavar="BYTES",
+        help=(
+            "Bytes reserved at the top of the 4 KiB BIO RAM for the stack; "
+            "the code/data image is limited to 0x1000 - BYTES (default: 256). "
+            "Lower this for programs with a measured smaller stack to free "
+            "image space."
+        ),
+    )
+    parser.add_argument(
         "--emit-binary",
         action="store_true",
         help="Also assemble the errata-patched code into a flat binary (<module>/<module>.bin)",
+    )
+    parser.add_argument(
+        "--warn-register-access",
+        action="store_true",
+        help="Warn about invalid BIO special-register accesses in the linked binary",
     )
     parser.add_argument(
         "--zig-exe",
@@ -118,7 +140,21 @@ def parse_args():
         metavar="PATH",
         help="Path to the zig executable used for assembling the binary (default: zig)",
     )
-    return parser.parse_args()
+    parser.add_argument(
+        "--emit-listing",
+        action="store_true",
+        help="Also emit an objdump-style disassembly listing (<module>/<module>.dis)",
+    )
+    parser.add_argument(
+        "--objdump",
+        default=None,
+        metavar="PATH",
+        help="RISC-V objdump for --emit-listing (default: auto-detect riscv64-*-objdump)",
+    )
+    args = parser.parse_args()
+    if args.warn_register_access and not args.emit_binary:
+        parser.error("--warn-register-access requires --emit-binary")
+    return args
 
 
 def resolve_paths(args):
@@ -193,7 +229,7 @@ def extract_all_code(lines):
     in_code_section = False
     in_function = False
 
-    skip_in_body = {".globl", ".type ", ".size ", ".p2align"}
+    skip_in_body = {".globl", ".type ", ".size ", ".p2align", ".cfi"}
 
     for line in lines:
         stripped = line.strip()
@@ -240,11 +276,19 @@ def extract_all_code(lines):
 # ============================================================================
 
 class DataObject:
-    def __init__(self, name, align, entries, section):
+    def __init__(self, name, align, entries, section, group=None):
         self.name    = name
         self.align   = align      # alignment in bytes
         self.entries = entries    # list of (width_bytes, int_value)
         self.section = section    # original section string
+        # The object this one was split from (see extract_rodata). Code may
+        # reach any piece at a fixed offset from the first, so the pieces of
+        # a group only ever move together.
+        self.group   = group or name
+        # Zero bytes placed after the alignment and before the label. The
+        # post-link repair sets it on a group's first piece to move the group
+        # (see auto_repair_linked_errata).
+        self.pad     = 0
 
     def __repr__(self):
         return f"DataObject({self.name!r}, align={self.align}, {len(self.entries)} entries)"
@@ -350,6 +394,30 @@ def _extract_raw_objects(lines):
                     current_obj.entries.append((1, 0))
                 continue
 
+            # .ascii "..." -- extract escaped bytes
+            ascii_m = re.match(r'\.ascii\s+"(.*)"\s*$', stripped)
+            if ascii_m:
+                s = ascii_m.group(1)
+                i = 0
+                while i < len(s):
+                    c = s[i]
+                    if c == '\\' and i + 1 < len(s):
+                        n = s[i + 1]
+                        oct_m = re.match(r'[0-7]{1,3}', s[i + 1:])
+                        if oct_m:
+                            val = int(oct_m.group(0), 8)
+                            current_obj.entries.append((1, val))
+                            i += 1 + len(oct_m.group(0))
+                            continue
+                        escapes = {'n': 10, 'r': 13, 't': 9, 'b': 8,
+                                   'e': 27, '\\': 92, '"': 34, "'": 39, '0': 0}
+                        current_obj.entries.append((1, escapes.get(n, ord(n))))
+                        i += 2
+                    else:
+                        current_obj.entries.append((1, ord(c)))
+                        i += 1
+                continue
+
             for directive, width in DATA_DIRECTIVE_WIDTH.items():
                 if stripped.startswith(directive):
                     rest = stripped[len(directive):].strip()
@@ -390,6 +458,40 @@ def extract_rodata(lines):
     alias_label_map = {}
     for alias, (base, offset) in set_aliases.items():
         alias_label_map[(base, offset)] = alias
+
+    # The compiler can fold a field offset into a relocation such as
+    # %hi(.L_MergedGlobals+196) even when no .set alias names that offset.
+    # Give every referenced offset its own synthetic label so the relocation
+    # can be resolved to a real data label instead of losing the offset.
+    raw_by_name = {obj.name: obj for obj in raw_objects}
+    reloc_offsets = {}
+    reloc_re = re.compile(r'%[a-zA-Z_]\w*\(([.\w]+)([+\-]\d+)?\)')
+    for line in lines:
+        for m in reloc_re.finditer(line):
+            base = m.group(1)
+            off = int(m.group(2)) if m.group(2) else 0
+            # Follow .set aliases to the underlying object.
+            seen = set()
+            while base in set_aliases and base not in seen:
+                seen.add(base)
+                pbase, poff = set_aliases[base]
+                base = pbase
+                off += poff
+            if off > 0:
+                reloc_offsets.setdefault(base, set()).add(off)
+    for base, offsets in reloc_offsets.items():
+        obj = raw_by_name.get(base)
+        if obj is None:
+            continue
+        total = sum(width for width, _ in obj.entries)
+        for off in sorted(offsets):
+            if off >= total or (base, off) in alias_label_map:
+                continue
+            safe = re.sub(r'[^a-zA-Z0-9_]', '_', base).lstrip('_')
+            name = f"__bio_off_{safe}_{off}"
+            while name in raw_by_name or name in set_aliases:
+                name += "_"
+            alias_label_map[(base, off)] = name
 
     # For each DataObject that has aliases at non-zero offsets, split it.
     # We emit one DataObject per contiguous sub-region between split points.
@@ -447,6 +549,7 @@ def extract_rodata(lines):
                 align   = obj.align if start_off == 0 else 1,
                 entries = entries,
                 section = obj.section,
+                group   = obj.name,
             ))
 
     return result_objects, alias_label_map
@@ -688,9 +791,14 @@ def convert_line(line, label_map, label_positions, current_line_idx, alias_label
 #   to register 16-19 (x16-x19) for just these instruction types,
 #   a spurious pending read is made from the corresponding FIFO.
 #   For U-type (lui/auipc), bits [19:15] = imm[7:3].
-#   For J-type (jal), bits [19:15] = imm[10:6] (after J-encoding shuffle).
-#   Fix: decompose the immediate so the problematic bits are avoided,
-#   using a temp register saved/restored via stack.
+#   For J-type (jal), bits [19:15] = imm[19:15].
+#   Workarounds:
+#     - U-type (lui/auipc): decompose unsafe immediates using a
+#       temporary register saved/restored via the stack.
+#     - Symbolic JAL/j: adjust instruction layout after linking,
+#       then re-link and verify the final machine code.
+#     - Numeric-offset JAL: no automatic repair; when --emit-binary
+#       is enabled, reject unsafe linked instructions.
 #
 # BUG 2 ("phantom rs2"): For non-R/S/B-type instructions, the 5-bit
 #   field at instruction bits [24:20] should be gated off but isn't.
@@ -700,10 +808,13 @@ def convert_line(line, label_map, label_positions, current_line_idx, alias_label
 #     - I-type (addi, andi, ori, etc.): bits [24:20] = imm[4:0]
 #     - I-type loads (lw, lh, lb, etc.): bits [24:20] = offset[4:0]
 #     - I-type shifts (slli, srli, srai): bits [24:20] = shamt[4:0]
-#     - U-type (lui, auipc): bits [24:20] = imm[8:4]
-#     - J-type (jal): bits [24:20] = imm[4:0] (after J-encoding shuffle)
-#   Fix: varies by instruction type - decompose shifts, adjust offsets
-#   for loads/stores, split immediates for ALU ops, etc.
+#     - U-type (lui, auipc): bits [24:20] = imm[12:8]
+#     - J-type (jal): bits [24:20] = {imm[4:1], imm[11]}
+#   Other workarounds include splitting shifts, adjusting load offsets,
+#   and decomposing ALU immediates.
+#   A %lo() immediate is only known after linking: when its low five bits
+#   come out as 20, the data it points into is moved, and the image
+#   re-linked and verified (auto_repair_linked_errata).
 #
 # The patching runs after convert_line (Pass 2) and before format_output.
 # Each instruction is parsed, checked against the dispatch table, and
@@ -776,6 +887,11 @@ def _has_relocation(instr_str):
 # The problematic register numbers for Bug 1
 BUG1_BAD_REGS = {16, 17, 18, 19}
 
+# Bits [19:15] of LUI/AUIPC also act when they equal 20 (halt until the
+# next quantum) or 30 (wait for an event while the event mask is not 0).
+# The mask is not known here, so 30 is always patched.
+U_TYPE_BAD_RS1 = BUG1_BAD_REGS | {20, 30}
+
 def _u_type_phantom_rs1(imm20):
     """
     For U-type (lui/auipc), check if bits [19:15] of the encoded instruction
@@ -784,7 +900,25 @@ def _u_type_phantom_rs1(imm20):
     So instruction bits [19:15] = imm[7:3].
     """
     field = (imm20 >> 3) & 0x1F
-    return field in BUG1_BAD_REGS
+    return field in U_TYPE_BAD_RS1
+
+
+def _u_type_comment(original_instr, imm20, has_rs1, has_bug2):
+    """Errata comment for a patched lui/auipc. Fields 20 and 30 in bits
+    [19:15] are not part of BUG 1 and get their own name."""
+    field = (imm20 >> 3) & 0x1F
+    bugs = []
+    if has_rs1:
+        bugs.append("B1:phantom-rs1" if field in BUG1_BAD_REGS else
+                    "phantom-rs1-quantum" if field == 20 else
+                    "phantom-rs1-event")
+    if has_bug2:
+        bugs.append("B2:bits24:20=20")
+    detail = "+".join(bugs)
+    if has_rs1 and field not in BUG1_BAD_REGS:
+        return f"// ERRATA {bugs[0]} patch: {original_instr} ({detail})"
+    bug_id = "1+2" if (has_rs1 and has_bug2) else ("1" if has_rs1 else "2")
+    return _make_errata_comment(original_instr, bug_id, detail)
 
 
 def _j_type_phantom_rs1(imm21):
@@ -812,21 +946,11 @@ def _u_type_phantom_rs2(imm20):
 
 def _j_type_phantom_rs2(imm21):
     """
-    Bug 2 for J-type (jal): check bits [24:20] of the encoded instruction.
-    J-type: inst[30:21] = imm[10:1], inst[20] = imm[11]
-    So inst bits [24:20] = {imm[3:1], imm[11], imm[20]}... actually let me
-    work this out properly.
-    inst[24] = imm[4], inst[23] = imm[3], inst[22] = imm[2], inst[21] = imm[1],
-    inst[20] = imm[11].
-    So the 5-bit field = (imm[4:1] << 1) | imm[11].
-    Wait, no. inst[30:21] = imm[10:1]. So:
-      inst[24] = imm[4]
-      inst[23] = imm[3]
-      inst[22] = imm[2]
-      inst[21] = imm[1]
-      inst[20] = imm[11]
-    field = (imm >> 1) & 0xF  -> gives imm[4:1], shift left 1
-    field = ((imm >> 1) & 0xF) << 1 | ((imm >> 11) & 1)
+    For J-type instructions:
+    inst[24:21] = imm[4:1]
+    inst[20]    = imm[11]
+
+    The resulting five-bit field triggers BUG2 when it equals 20.
     """
     field = (((imm21 >> 1) & 0xF) << 1) | ((imm21 >> 11) & 1)
     return field == 20
@@ -872,7 +996,7 @@ def _build_constant_in_reg(temp_reg, diff):
     Build instructions to load `diff` into temp_reg, where diff is the
     bits we cleared from a U-type immediate.
 
-    Returns (safe_lui_imm, [instructions to build diff in temp_reg]).
+    Returns a list of instructions that construct diff in temp_reg.
     The caller does: lui rd, safe_lui_imm; then these instructions; then add rd, rd, temp_reg.
 
     We need to be careful that our generated instructions don't themselves
@@ -987,12 +1111,6 @@ def _patch_lui(mnemonic, operands, original_instr):
     if not has_bug1 and not has_bug2:
         return None  # safe
 
-    bugs = []
-    if has_bug1:
-        bugs.append("B1:phantom-rs1")
-    if has_bug2:
-        bugs.append("B2:bits24:20=20")
-    bug_desc = "+".join(bugs)
 
     # Build fixup instructions
     safe_imm20 = imm20
@@ -1005,7 +1123,7 @@ def _patch_lui(mnemonic, operands, original_instr):
     fixup_instrs = _build_constant_in_reg(ERRATA_TEMP, diff)
 
     result = []
-    comment = _make_errata_comment(original_instr, "1+2" if (has_bug1 and has_bug2) else ("1" if has_bug1 else "2"), bug_desc)
+    comment = _u_type_comment(original_instr, imm20, has_bug1, has_bug2)
     result.append((None, comment))
 
     # Step 1: lui with safe immediate (may be 0, that's fine)
@@ -1055,12 +1173,6 @@ def _patch_auipc(mnemonic, operands, original_instr):
     if not has_bug1 and not has_bug2:
         return None
 
-    bugs = []
-    if has_bug1:
-        bugs.append("B1:phantom-rs1")
-    if has_bug2:
-        bugs.append("B2:bits24:20=20")
-    bug_desc = "+".join(bugs)
 
     safe_imm20 = imm20
     if has_bug1:
@@ -1071,7 +1183,7 @@ def _patch_auipc(mnemonic, operands, original_instr):
     diff = (imm20 - safe_imm20) & 0xFFFFF
 
     result = []
-    comment = _make_errata_comment(original_instr, "1+2" if (has_bug1 and has_bug2) else ("1" if has_bug1 else "2"), bug_desc)
+    comment = _u_type_comment(original_instr, imm20, has_bug1, has_bug2)
     result.append((None, comment))
 
     # auipc with safe immediate - this captures PC correctly
@@ -1091,57 +1203,42 @@ def _patch_auipc(mnemonic, operands, original_instr):
     return result
 
 
+
 def _patch_jal(mnemonic, operands, original_instr):
     """
-    Patch jal rd, offset for Bug 1 and Bug 2.
-    jal is PC-relative so we can't trivially decompose.
+    Inspect numeric-offset JAL instructions for BUG1 and BUG2.
 
-    Simply emit a warning when this case is encountered. It is only triggered when
-    when the final binary output - after the labels are resolved - has a value
-    of 20 in the immediate field, e.g. "jal x1, 20" (*not* '20f', literally the value
-    20).
-
-    This is a rare edge case - emit a warning to review - if it triggers,
-    the fix is to just insert a NOP after the JAL instruction, and
-    the label will have shifted to avoid triggering the bug.
+    Symbolic JALs are handled by post-link auto-repair.
+    Unsafe numeric-offset JALs remain unchanged and must be
+    rejected by the post-link verifier when --emit-binary is used.
     """
-    # jal can be "jal rd, offset" or pseudo "jal offset" (rd=ra)
     if len(operands) == 1:
-        # Pseudo form: jal target
-        return None  # likely a label, can't analyze
-    if len(operands) != 2:
+        imm_str = operands[0]
+    elif len(operands) == 2:
+        imm_str = operands[1]
+    else:
         return None
-    rd = operands[0]
-    imm = _imm_to_int(operands[1])
+
+    imm = _imm_to_int(imm_str)
     if imm is None:
-        return None  # label reference, can't analyze statically
+        return None
 
     imm21 = imm & 0x1FFFFF
-
-    has_bug1 = _j_type_phantom_rs1(imm21)
-    has_bug2 = _j_type_phantom_rs2(imm21)
-
-    if not has_bug1 and not has_bug2:
-        return None
-
-    # For jal with a numeric offset that hits the bug, replace with
-    # auipc + jalr (which are I-type and won't trigger bug 1).
-    # jalr rd, offset(temp) -- but we need to compute the right split.
-    # Actually since jal is rare with numeric immediates in compiler output,
-    # just emit a warning comment for now.
     bugs = []
-    if has_bug1:
-        bugs.append("B1:phantom-rs1")
-    if has_bug2:
-        bugs.append("B2:bits24:20=20")
-    bug_desc = "+".join(bugs)
 
-    result = []
-    result.append((None, _make_errata_comment(original_instr, "1/2", bug_desc)))
-    result.append((None, "// WARNING: jal with numeric immediate - manual review needed"))
-    result.append((original_instr, None))
-    WARNINGS.append("JAL with numeric intermediate detected - manual review for type 2 bug needed")
-    return result
+    if _j_type_phantom_rs1(imm21):
+        bugs.append("BUG1")
+    if _j_type_phantom_rs2(imm21):
+        bugs.append("BUG2")
+
+    if bugs:
+        WARNINGS.append(
+            f"WARNING: numeric JAL left unchanged: "
+            f"{original_instr} ({', '.join(bugs)}); "
+            f"post-link verification required"
+        )
+
+    return None
 
 
 def _patch_shift_imm(mnemonic, operands, original_instr):
@@ -1467,13 +1564,17 @@ def p2align_power(align_bytes):
     return (align_bytes).bit_length() - 1
 
 
-def format_asm_output(fn_name, converted_lines, data_objects, label_map):
+def format_asm_output(fn_name, converted_lines, data_objects, label_map,
+                      marker_indices=()):
     """
     Emit a standard RISC-V .s file from the converted + errata-patched lines,
     suitable for assembling into a flat binary.
 
     Numeric labels (e.g. "20:", "20f", "20b") are valid GNU/LLVM assembler
     syntax, so no translation of label references is needed.
+
+    marker_indices: lines whose linked address the probe link should report,
+    in a footer after the code-end marker.
     """
     parts = []
     parts.append(f"# AUTOGENERATED on {datetime.now().isoformat()} - do not edit directly!")
@@ -1490,10 +1591,18 @@ def format_asm_output(fn_name, converted_lines, data_objects, label_map):
     parts.append("    .p2align 2")
     parts.append("")
 
-    filtered = [(instr, comment) for instr, comment in converted_lines
-                if instr is not None or comment is not None]
+    marker_set = set(marker_indices)
 
-    for instr, comment in filtered:
+    filtered = [
+        (i, instr, comment)
+        for i, (instr, comment) in enumerate(converted_lines)
+        if instr is not None or comment is not None
+    ]
+
+    for i, instr, comment in filtered:
+        if i in marker_set:
+            parts.append(f".Lbio_jal_{i}:")
+
         # Convert Rust-style // comments to asm # comments
         comment_str = ""
         if comment:
@@ -1511,6 +1620,14 @@ def format_asm_output(fn_name, converted_lines, data_objects, label_map):
         else:
             parts.append(f"    {instr}{comment_str}")
 
+    # Zero-byte marker resolved by the linker after instruction relaxation.
+    # Data objects and their alignment follow this boundary.
+    parts.extend([
+        "",
+        "    .globl __bio_postlink_code_end",
+        "__bio_postlink_code_end:",
+    ])
+
     # Data objects - packed words, placed after the code
     for obj in data_objects:
         num   = label_map[obj.name]
@@ -1520,38 +1637,143 @@ def format_asm_output(fn_name, converted_lines, data_objects, label_map):
         parts.append("")
         parts.append(f"    # rodata: {obj.name} ({len(words)} words)")
         parts.append(f"    .p2align {pow2}")
+        if obj.pad:
+            parts.append(f"    .zero {obj.pad}  # BUG2 workaround: moves {obj.group}")
         parts.append(f"{num}:  # {obj.name}")
         for w in words:
             parts.append(f"    .word 0x{w:08x}")
 
+    # Link-resolved code extent, in a separate temporary section.
+    # This footer is removed from the final .bin after verification.
+    parts.extend([
+        "",
+        '    .section .bio_metadata,"a",@progbits',
+    ])
+
+    for i in sorted(marker_set):
+        parts.append(f"    .word .Lbio_jal_{i}")
+
+    parts.append("    .word __bio_postlink_code_end")
+
     return "\n".join(parts) + "\n"
 
 
-def assemble_to_binary(asm_path, ld_path, bin_path, zig_exe):
+def find_objdump(explicit):
+    """Locate a RISC-V objdump. Honors --objdump, else tries common names."""
+    import shutil
+    candidates = [explicit] if explicit else [
+        "riscv-none-elf-objdump",      # xpack objdump
+        "riscv64-unknown-elf-objdump", # ubuntu-native installs
+        "riscv32-unknown-elf-objdump",
+        "riscv64-linux-gnu-objdump",   # the binutils-riscv64-linux-gnu package
+        "riscv64-elf-objdump",
+        "llvm-objdump",                # last resort; format differs slightly
+    ]
+    for c in candidates:
+        if c and shutil.which(c):
+            return c
+    return None
+
+
+def inject_start_label(asm_src, start_label):
+    """
+    Insert a global <start_label> at .text offset 0 so the objdump listing
+    header reads `<start_label>:` instead of `<.text>`. Anchor: the code-section
+    .p2align that immediately follows the .option preamble.
+    """
+    lines = asm_src.splitlines()
+    out, inserted = [], False
+    for i, line in enumerate(lines):
+        out.append(line)
+        if (not inserted
+                and line.strip().startswith(".p2align")
+                and i >= 1 and lines[i - 1].strip().startswith(".option")):
+            out.append(f"    .globl {start_label}")
+            out.append(f"{start_label}:")
+            inserted = True
+    if not inserted:                    # fallback: prepend a labeled section
+        out = ["    .section .text",
+               f"    .globl {start_label}",
+               f"{start_label}:"] + lines
+    return "\n".join(out) + "\n"
+
+
+def assemble_to_listing(asm_path, obj_path, dis_path, zig_exe, objdump_exe, start_label):
+    """
+    Assemble the errata-patched .s into a *relocatable* ELF object (symbols
+    preserved, unlike the flat binary) and disassemble it into an objdump-style
+    listing.
+
+      * Relocatable object => .text VMA 0 => zero-based addresses with
+        in-section branch/jump targets resolved symbolically.
+      * Unlike assemble_to_binary, we pass +zmmul+c in -mcpu. The C-extension
+        must be recorded in .riscv.attributes or objdump renders compressed
+        instructions as ".insn 2, 0x...." instead of j/beqz/slli/etc.
+    """
+    import subprocess
+    with open(asm_path) as f:
+        labeled = inject_start_label(f.read(), start_label)
+    labeled_path = obj_path[:-2] + "_lst.s"     # zig-out/<module>_bio_lst.s
+    with open(labeled_path, "w") as f:
+        f.write(labeled)
+
+    asm_cmd = [
+        zig_exe, "cc", "-target", "riscv32-freestanding",
+        "-mcpu=generic_rv32+zmmul+c",           # +c so objdump decodes compressed
+        "-nostdlib", "-c", "-o", obj_path, labeled_path,
+    ]
+    r = subprocess.run(asm_cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        print(r.stderr, file=sys.stderr)
+        sys.exit(f"[ERROR] Listing assembly failed for {labeled_path}")
+
+    r = subprocess.run([objdump_exe, "-d", obj_path], capture_output=True, text=True)
+    if r.returncode != 0:
+        print(r.stderr, file=sys.stderr)
+        sys.exit(f"[ERROR] objdump failed ({objdump_exe}); is binutils-riscv64-* installed?")
+    with open(dis_path, "w") as f:
+        f.write(r.stdout)
+
+
+def assemble_to_binary(asm_path, ld_path, bin_path, zig_exe,
+                       *, marker_words=0, verify=True, image_limit=0xF00, warn_register_access=False):
     """
     Assemble + link the generated .s file into a flat binary using zig cc.
 
     The linker script uses OUTPUT_FORMAT(binary) so lld writes the flat image
-    directly — no objcopy step needed.  Origin 0x0, max code size 0xF00 bytes
-    (stack occupies 0xF00-0xFFF, 256 bytes, growing downward from 0x1000).
+    directly - no objcopy step needed.  Origin 0x0; the image (code + data)
+    is limited to image_limit bytes, leaving 0x1000 - image_limit bytes at
+    the top of the 4 KiB RAM for the downward-growing stack.
     """
     import subprocess
 
-    linker_script = """OUTPUT_FORMAT(binary)
+    # Reserve a 4-byte code-end marker and one 4-byte address
+    # per marked instruction (symbolic jumps and %lo() users)
+    # during the temporary probe link.
+    # The final image remains limited to image_limit bytes.
+    linker_script = f"""OUTPUT_FORMAT(binary)
 ENTRY(0)
-MEMORY {
-    MEM : ORIGIN = 0x00000000, LENGTH = 0xF00
-}
-SECTIONS {
+MEMORY {{
+    MEM : ORIGIN = 0x00000000, LENGTH = 0x{image_limit + 4 + 4 * marker_words:X}
+}}
+SECTIONS {{
     . = 0x0;
-    .text   : { *(.text*)   } > MEM
-    .rodata : { *(.rodata*) } > MEM
-    .data   : { *(.data*)   } > MEM
-    /DISCARD/ : { *(.eh_frame*) *(.note*) *(.comment) }
-}
+    .text   : {{ *(.text*)   }} > MEM
+    .rodata : {{ *(.rodata*) }} > MEM
+    .data   : {{ *(.data*)   }} > MEM
+    .bio_metadata : {{ *(.bio_metadata) }} > MEM
+    /DISCARD/ : {{ *(.eh_frame*) *(.note*) *(.comment) }}
+}}
 """
+
     with open(ld_path, "w") as f:
         f.write(linker_script)
+
+    # Remove stale outputs before rebuilding.
+    try:
+        os.remove(bin_path)
+    except FileNotFoundError:
+        pass
 
     cmd = [
         zig_exe, "cc",
@@ -1571,10 +1793,31 @@ SECTIONS {
     if result.returncode != 0:
         print(result.stderr, file=sys.stderr)
         sys.exit(f"[ERROR] Assembly/linking failed for {asm_path}")
+    if not verify:
+        return
+    try:
+        code_end = check_linked_binary(bin_path, image_limit=image_limit, on_errata="error", warn_register_access=warn_register_access)
+    except (ValueError, OSError) as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        try:
+            os.remove(bin_path)
+        except FileNotFoundError:
+            pass
+        sys.exit(1)
+
+    print(
+        f"  post-link errata: PASS "
+        f"({code_end} executable bytes)",
+        file=sys.stderr,
+    )
     size = os.path.getsize(bin_path)
-    headroom = 0xF00 - size
+    headroom = image_limit - size
     if headroom < 128:
-        print(f"  WARNING: only {headroom} bytes of code space remaining!", file=sys.stderr)
+        print(
+            f"  WARNING: only {headroom} bytes of code space remaining "
+            f"(image limit 0x{image_limit:X})!",
+            file=sys.stderr,
+        )
 
 
 def format_output(fn_name, start_label, end_label, converted_lines, data_objects, label_map):
@@ -1631,6 +1874,8 @@ def format_output(fn_name, start_label, end_label, converted_lines, data_objects
         parts.append(f"    // --- rodata: {obj.name} ({len(obj.entries)} entries, {len(words)} words) ---")
         # parts.append(f'    ".section {obj.section}",') # don't emit this, we want the data in-lined
         parts.append(f'    ".p2align {pow2}",')
+        if obj.pad:
+            parts.append(f'    ".zero {obj.pad}", // BUG2 workaround: moves {obj.group}')
         parts.append(f'    "{num}:", // {obj.name}')
 
         is_last_obj = (oi == len(data_objects) - 1)
@@ -1650,20 +1895,242 @@ def format_output(fn_name, start_label, end_label, converted_lines, data_objects
     return "\n".join(parts)
 
 
+
+
+def _symbolic_jump_direction(instr):
+    """Return f/b for a numeric-label JAL or j pseudo-instruction."""
+    mnemonic, operands = _parse_instruction(instr)
+
+    if mnemonic == "jal" and len(operands) in (1, 2):
+        pass
+    elif mnemonic == "j" and len(operands) == 1:
+        pass
+    else:
+        return None
+
+    match = re.fullmatch(r"\d+([bf])", operands[-1])
+    return match.group(1) if match else None
+
+
+def _symbolic_jal_indices(lines):
+    """Find symbolic jumps that may encode to 32-bit JAL instructions."""
+    return [
+        i for i, (instr, _) in enumerate(lines)
+        if _symbolic_jump_direction(instr) is not None
+    ]
+
+
+def _insert_jal_nops(lines, indices):
+    """Change selected jump displacements by adding a 2-byte NOP."""
+    bad = set(indices)
+    nop = [
+        (".option push", None),
+        (".option rvc", None),
+        ("c.nop", "// Automatic JAL erratum workaround"),
+        (".option pop", None),
+    ]
+
+    result = []
+
+    for i, row in enumerate(lines):
+        direction = None
+
+        if i in bad:
+            direction = _symbolic_jump_direction(row[0])
+
+            if direction is None:
+                raise ValueError(
+                    f"Not a symbolic JAL/j at index {i}"
+                )
+
+            # A backward jump needs padding before the jump.
+            if direction == "b":
+                result.extend(nop)
+
+        result.append(row)
+
+        # A forward jump needs padding after the jump.
+        if direction == "f":
+            result.extend(nop)
+
+    return result
+
+
+def _lo_reloc_indices(lines):
+    """Find instructions with a %lo() immediate, known only after linking."""
+    return [
+        i for i, (instr, _) in enumerate(lines)
+        if instr is not None and "%lo(" in instr
+    ]
+
+
+def _lo_target(instr, objects_by_label):
+    """Return the data object a %lo() immediate points at, or None."""
+    match = re.search(r"%lo\((\d+)[bf]\)", instr or "")
+    if not match:
+        return None
+    return objects_by_label.get(int(match.group(1)))
+
+
+def auto_repair_linked_errata(fn_name, converted_lines,
+                              data_objects, label_map,
+                              zig_exe, zig_out, image_limit=0xF00):
+    """Iteratively repair unsafe symbolic JALs using linked addresses.
+
+    Also repairs BUG2 in %lo() immediates, whose values only the linker
+    knows. Such an immediate is the low part of a data address, so the data
+    moves instead: the group it points into gets zero bytes in front, one
+    step of its alignment per round (DataObject.pad, set in place on
+    data_objects). Data follows the code, so no instruction moves. JALs are
+    repaired first, because the NOPs move all of the data.
+
+    Returns (lines, JALs repaired, probed image or None).
+    """
+    import tempfile
+    from pathlib import Path
+    from bio_errata_check import scan_linked_code
+
+    lines = list(converted_lines)
+    repaired_count = 0
+    # A few rounds for the JALs, and at most eight for each group moved.
+    max_rounds = 32
+
+    objects_by_label = {label_map[obj.name]: obj for obj in data_objects}
+    group_head = {}
+    for obj in data_objects:
+        group_head.setdefault(obj.group, obj)
+
+    for attempt in range(max_rounds + 1):
+        markers = sorted(
+            set(_symbolic_jal_indices(lines)) | set(_lo_reloc_indices(lines))
+        )
+
+        if not markers:
+            return lines, repaired_count, None
+
+        asm_text = format_asm_output(
+            fn_name, lines, data_objects, label_map,
+            marker_indices=markers,
+        )
+
+        with tempfile.TemporaryDirectory(
+            prefix="bio-jal-", dir=zig_out
+        ) as tmp:
+            root = Path(tmp)
+            asm = root / "probe.s"
+            ld = root / "probe.ld"
+            binary = root / "probe.bin"
+
+            asm.write_text(asm_text, encoding="utf-8")
+
+            assemble_to_binary(
+                str(asm), str(ld), str(binary), zig_exe,
+                marker_words=len(markers), verify=False,
+                image_limit=image_limit,
+            )
+            linked = binary.read_bytes()
+
+        footer_size = 4 * (len(markers) + 1)
+        if len(linked) < footer_size + 2:
+            raise ValueError("Missing JAL probe metadata")
+
+        image = linked[:-footer_size]
+        footer = linked[-footer_size:]
+
+        addresses = [
+            int.from_bytes(footer[4*i:4*i+4], "little")
+            for i in range(len(markers))
+        ]
+        code_end = int.from_bytes(footer[-4:], "little")
+
+        if len(image) > image_limit:
+            raise ValueError(
+                f"BIO image exceeds 0x{image_limit:X} bytes: {len(image)} bytes"
+            )
+
+        if (len(set(addresses)) != len(addresses)
+                or any(pc % 2 or pc >= code_end for pc in addresses)):
+            raise ValueError("Invalid JAL marker addresses")
+
+        issues = scan_linked_code(image, code_end)
+
+        if not issues:
+            return lines, repaired_count, image
+
+        if attempt == max_rounds:
+            raise ValueError("JAL and %lo() repair did not converge")
+
+        index_by_pc = dict(zip(addresses, markers))
+        bad_indices = set()
+        moves = []
+
+        for pc, word, kind in issues:
+            index = index_by_pc.get(pc)
+            target = None
+            if index is not None and (word & 0x7F) == 0x6F:
+                bad_indices.add(index)
+                continue
+            if index is not None and kind.startswith("BUG2"):
+                target = _lo_target(lines[index][0], objects_by_label)
+            if target is None:
+                raise ValueError(
+                    f"Cannot auto-repair instruction "
+                    f"0x{pc:04x}=0x{word:08x} ({kind})"
+                )
+            moves.append(group_head[target.group])
+
+        if bad_indices:
+            lines = _insert_jal_nops(lines, bad_indices)
+            repaired_count += len(bad_indices)
+
+            print(
+                f"  JAL auto-repair pass {attempt + 1}: "
+                f"{len(bad_indices)} JAL(s)",
+                file=sys.stderr,
+            )
+            continue
+
+        # Move the first group a bad %lo() points into. That moves every
+        # later group too, so those are looked at again in the next round.
+        head = min(moves, key=lambda obj: data_objects.index(obj))
+        step = max(4, head.align)
+        if head.pad + step >= 32:
+            raise ValueError(
+                f"No position of {head.group} keeps 20 out of the low five "
+                f"bits of every %lo() that points into it"
+            )
+        head.pad += step
+
+        print(
+            f"  %lo auto-repair pass {attempt + 1}: "
+            f"{head.group} moved by {head.pad} bytes",
+            file=sys.stderr,
+        )
+
+    raise ValueError("Unexpected JAL repair termination")
+
+
 # ============================================================================
 # Main
 # ============================================================================
 
 def main():
     args = parse_args()
+    if args.stack_size < 1 or args.stack_size > 0x1000:
+        print(
+            f"Error: --stack-size must be between 1 and 4096 bytes "
+            f"(got {args.stack_size})",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    image_limit = 0x1000 - args.stack_size
 
     input_path, output_path, fn_name, start_label, end_label = resolve_paths(args)
 
     if not os.path.exists(input_path):
         print(
             f"Error: assembly file not found: {input_path}\n"
-            f'  Run: "{sys.executable}" -m ziglang build '
-            f'"-Dmodule={args.module}" "-Dasm-only=true"',
+            f"  Run: python3 -m ziglang build dis -Dmodule={args.module}",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -1742,15 +2209,63 @@ def main():
     # Pass 3: apply coprocessor errata patches
     converted, errata_count = apply_errata_patches(converted)
 
-    result = format_output(fn_name, start_label, end_label, converted, data_objects, label_map)
+    repair_count = 0
+    probed_image = None
 
-    with open(output_path, "w") as f:
-        f.write(result + "\n")
+    if args.emit_binary:
+        output_dir = os.path.dirname(output_path) or "."
+        binary_path = os.path.join(
+            output_dir, f"{args.module}.bin"
+        )
 
-    print(f"\nWrote {output_path}", file=sys.stderr)
+        # Prevent stale successful artifacts after repair failure.
+        for path in (output_path, binary_path):
+            try:
+                os.remove(path)
+            except FileNotFoundError:
+                pass
+
+        try:
+            converted, repair_count, probed_image = (
+                auto_repair_linked_errata(
+                    fn_name, converted, data_objects,
+                    label_map, args.zig_exe, args.zig_out,
+                    image_limit=image_limit,
+                )
+            )
+        except (ValueError, OSError) as exc:
+            print(
+                f"[ERROR] Post-link auto-repair failed: {exc}",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+
+    result = format_output(
+        fn_name, start_label, end_label,
+        converted, data_objects, label_map,
+    )
+
+    if repair_count:
+        print(
+            f"  automatically repaired JALs: {repair_count}",
+            file=sys.stderr,
+        )
+    for obj in data_objects:
+        if obj.pad:
+            print(
+                f"  moved for BUG2 in %lo(): {obj.group} "
+                f"(+{obj.pad} bytes)",
+                file=sys.stderr,
+            )
+
     print(f"  input:  {input_path}", file=sys.stderr)
     print(f"  fn:     {fn_name}()", file=sys.stderr)
     print(f"  labels: {start_label} / {end_label}", file=sys.stderr)
+    print(
+        f"  stack:  {args.stack_size} bytes reserved "
+        f"(image limit 0x{image_limit:X})",
+        file=sys.stderr,
+    )
     num_instrs = sum(1 for instr, _ in converted if instr is not None)
     print(f"  instructions: {num_instrs}", file=sys.stderr)
     func_labels = [n for n in label_map if not n.startswith('.') and n not in data_names]
@@ -1761,19 +2276,55 @@ def main():
         for warning in WARNINGS:
             print(warning)
 
-    if args.emit_binary:
+    if args.emit_binary or args.emit_listing:
         asm_content = format_asm_output(fn_name, converted, data_objects, label_map)
         asm_out  = os.path.join(args.zig_out, f"{args.module}_bio.s")
-        ld_out   = os.path.join(args.zig_out, f"{args.module}_bio.ld")
-        # Place the binary alongside the Rust output file
+        # Place generated artifacts alongside the Rust output file
         out_dir  = os.path.dirname(output_path) or "."
-        bin_out  = os.path.join(out_dir, f"{args.module}.bin")
         with open(asm_out, "w") as f:
             f.write(asm_content)
-        assemble_to_binary(asm_out, ld_out, bin_out, args.zig_exe)
-        bin_bytes = os.path.getsize(bin_out)
-        print(f"  binary: {bin_out} ({bin_bytes} bytes / {bin_bytes // 4} words)", file=sys.stderr)
 
+        if args.emit_binary:
+            ld_out  = os.path.join(args.zig_out, f"{args.module}_bio.ld")
+            bin_out = os.path.join(out_dir, f"{args.module}.bin")
+
+            # Do not leave an old Rust artifact after a failed binary build.
+            try:
+                os.remove(output_path)
+            except FileNotFoundError:
+                pass
+
+            assemble_to_binary(
+                asm_out, ld_out, bin_out, args.zig_exe,
+                image_limit=image_limit, warn_register_access=args.warn_register_access
+            )
+            if probed_image is not None:
+                with open(bin_out, "rb") as f:
+                    final_image = f.read()
+
+                if final_image != probed_image:
+                    os.remove(bin_out)
+                    sys.exit(
+                        "[ERROR] Probe and final BIO binaries differ"
+                    )
+            bin_bytes = os.path.getsize(bin_out)
+            print(f"  binary: {bin_out} ({bin_bytes} bytes / {bin_bytes // 4} words)", file=sys.stderr)
+
+        if args.emit_listing:
+            objdump = find_objdump(args.objdump)
+            if objdump is None:
+                print("  listing: skipped (.dis) - no RISC-V objdump found; "
+                      "install binutils-riscv64-* or pass --objdump", file=sys.stderr)
+            else:
+                obj_out = os.path.join(args.zig_out, f"{args.module}_bio.o")
+                dis_out = os.path.join(out_dir, f"{args.module}.dis")
+                assemble_to_listing(asm_out, obj_out, dis_out, args.zig_exe, objdump, start_label)
+                print(f"  listing: {dis_out} (via {objdump})", file=sys.stderr)
+
+    with open(output_path, "w") as f:
+        f.write(result + "\n")
+
+    print(f"\nWrote {output_path}", file=sys.stderr)
 
 if __name__ == "__main__":
     main()
