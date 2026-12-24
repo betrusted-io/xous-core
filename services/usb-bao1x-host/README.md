@@ -1,4 +1,4 @@
-# usb-bao1x-host
+up# usb-bao1x-host
 
 Low-speed (1.5 Mbps) and full-speed (12 Mbps) USB host stack for the Baochip-1x
 BIO block, with a Xous service and a `bio-sim` harness. The USB protocol engine
@@ -14,7 +14,7 @@ The crate is both:
 * a simulation host library (`bio-sim-host`, `--features sim`) that exposes the
   same controller and Cotton integration over bio-sim's driven socket.
 
-## Architecture
+## Software Architecture
 
 ```
                  Xous service / dabao-console
@@ -36,6 +36,31 @@ The crate is both:
                               USB D+/D-, DIR
                               (PWR is out-of-band on Xous IOX GPIO)
 ```
+
+## Hardware Architecture
+
+The USB host requires an external transceiver chip, connected in a fashion similar to below:
+
+![reference schematic](./reference-hw.png)
+
+The external transceiver chip is required because any time the BIO is active, weak pull-ups are applied to the BIO pins. On some chips, these are strong enough to impact LS/FS device identification. The bus transceiver ensures reliable operation across all chips. If you plan to go to mass production, do not omit this chip. It may work without it on a one-off bench test, but the allowable process variation means there are chips that require this transceiver.
+
+An additional benefit of the transceiver is it allows operation with a 1.8V VDDIO.
+
+The 51-ohm series resistors are required on the transceiver because the driver is fairly "hot" and exceeds the USB spec limit, and may introduce signal integrity problems without them. The 15k pull-down resistors are a spec requirement for USB host ports, and not optional.
+
+Please note the following banking rules:
+
+- D-/D+ (PC1/PC2) must be on adjacent BIO pins.
+- They may be at any location in the BIO bank.
+- DIR (PC7 in this example) may be on any pin that is not already used.
+- The VBUS power switch (PC3) is optional.
+
+The pins in the reference diagram were used for the bench test; if you re-assign pins, it's recommended to prototype before going to production and verify that the conditions specified above are valid.
+
+The VBUS power switch is provisioned as a signal for system integrators if they want to add a USB multiplexer and toggle between host/device off of a common port. This can also be used to drive a boost regulator for 5V supply. However, it is not required for dedicated host port implementations.
+
+Handling USB type C upstream/downstream negotiation is outside the scope of this implementation.
 
 ### BIO firmware
 
