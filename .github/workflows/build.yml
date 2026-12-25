@@ -10,6 +10,9 @@ on:
 
 name: Build xous-core
 
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Setup Rust
@@ -34,6 +37,8 @@ jobs:
       - uses: Swatinem/rust-cache@v1
 
       - name: Install RISC-V toolkit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask install-toolkit --force --no-verify
 
       - name: Clean out old target directory (in case of libstd change)

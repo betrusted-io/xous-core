@@ -78,6 +78,8 @@ concurrency:
 
 jobs:
   build:
+    permissions:
+      contents: read
     name: Build pddb-fs-ci image
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -98,6 +100,8 @@ jobs:
       # updated -- the signal that the toolchain moved. (jq is preinstalled on
       # ubuntu-latest; the releases API is public, no token needed.)
       - name: Resolve and install the latest betrusted-io/rust toolchain
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           TAG=$(curl -fsSL https://api.github.com/repos/betrusted-io/rust/releases/latest | jq -r .tag_name)
           RUSTC_VER=$(echo "$TAG" | cut -d. -f1,2,3)
@@ -113,6 +117,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Install RISC-V toolkit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask install-toolkit --force --no-verify
 
       - name: Clean out old target directory (in case of libstd change)
@@ -256,6 +262,8 @@ jobs:
 
   build-net:
     name: Build std-net-ci image
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -285,6 +293,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Install RISC-V toolkit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask install-toolkit --force --no-verify
 
       - name: Clean out old target directory (in case of libstd change)
@@ -373,6 +383,8 @@ jobs:
 
   build-net-cross-host:
     name: Build std-net-cross-host-ci image
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -391,6 +403,8 @@ jobs:
         run: git fetch --prune --unshallow --tags
       - uses: Swatinem/rust-cache@v2
       - name: Install RISC-V toolkit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask install-toolkit --force --no-verify
       - name: Clean out old target directory (in case of libstd change)
         run: rm -rf target/*
