@@ -86,20 +86,23 @@ impl Message {
 
     pub fn is_response(&self) -> bool { if (self.header() & (1 << 15)) == 0 { false } else { true } }
 
+    fn u16_at(&self, index: usize) -> Result<u16, DnsResponseCode> {
+        let bytes = self.datagram.get(index..index + 2).ok_or(DnsResponseCode::FormatError)?;
+        Ok(u16::from_be_bytes(bytes.try_into().unwrap()))
+    }
+
     fn fast_foward_name(&self, start: usize) -> Result<usize, DnsResponseCode> {
         use DnsResponseCode::FormatError;
         let mut index = start;
         loop {
-            log::trace!("cname index: {}", index);
-            if *(self.datagram.get(index).ok_or(FormatError)?) == 0 {
-                index += 1;
-                break;
-            } else {
-                index += *(self.datagram.get(index).ok_or(FormatError)?) as usize;
-                index += 1;
+            log::trace!("name index: {}", index);
+            match *(self.datagram.get(index).ok_or(FormatError)?) {
+                0 => return Ok(index + 1),
+                // a compression pointer is two bytes long and always ends the name
+                0xc0..=0xff => return Ok(index + 2),
+                len => index += 1 + len as usize,
             }
         }
-        Ok(index)
     }
 
     pub fn parse_response(&self) -> Result<HashMap<IpAddr, u32>, DnsResponseCode> {
@@ -109,8 +112,8 @@ impl Message {
         let mut map = HashMap::<IpAddr, u32>::new();
         // ASSUME: the query ID and response bit fields have already been checked
         // and that the rcode is valid
-        let qdcount = u16::from_be_bytes(self.datagram[4..6].try_into().unwrap());
-        let ancount = u16::from_be_bytes(self.datagram[6..8].try_into().unwrap());
+        let qdcount = self.u16_at(4)?;
+        let ancount = self.u16_at(6)?;
 
         let mut index = 12;
         // fast forward past the qname
@@ -119,14 +122,14 @@ impl Message {
             index = self.fast_foward_name(index)?;
             log::trace!("fast forward through qname to {}", index);
             // index is now at qtype
-            let qtype = u16::from_be_bytes(self.datagram[index..index + 2].try_into().unwrap());
+            let qtype = self.u16_at(index)?;
             // A = 1, AAAA = 28
             if qtype != 1 && qtype != 28 {
                 log::error!("Problem parsing qname, qtype is not 1 or 28: {}", qtype);
                 return Err(FormatError);
             }
             index += 2;
-            let qclass = u16::from_be_bytes(self.datagram[index..index + 2].try_into().unwrap());
+            let qclass = self.u16_at(index)?;
             if qclass != 1 {
                 log::error!("Problem parsing qname, qclass is not 1: {}", qclass);
                 return Err(FormatError);
@@ -136,81 +139,40 @@ impl Message {
         // index is now at the aname section
         for aname in 0..ancount {
             log::trace!("parsing aname{}, index {}", aname, index);
-            // first check to see if we're dealing with a pointer or a name
-            if self.datagram[index] >= 0xc0 {
-                // pointer
-                index += 1;
-                if self.datagram[index] != 0xc {
-                    log::error!("Found aname pointer, but value does not conform to length of aname header");
-                    return Err(FormatError);
-                }
-                index += 1;
-            } else {
-                // name, fast forward past the name
-                index = self.fast_foward_name(index)?;
-                log::trace!("fast forward aname to {}", index);
-            }
-            // index is now at type
-            let atype = u16::from_be_bytes(self.datagram[index..index + 2].try_into().unwrap());
-            // A = 1, AAAA = 28
-            if atype != 1 && atype != 28 {
-                log::error!("Problem parsing aname, type is not 1 or 28: {}", atype);
-                return Err(FormatError);
-            }
-            index += 2;
-            let aclass = u16::from_be_bytes(self.datagram[index..index + 2].try_into().unwrap());
+            index = self.fast_foward_name(index)?;
+            // index is now at type; class, ttl and the payload length follow for every record type
+            let atype = self.u16_at(index)?;
+            let aclass = self.u16_at(index + 2)?;
             if aclass != 1 {
                 log::error!("Problem parsing aname, aclass is not 1: {}", aclass);
                 return Err(FormatError);
             }
-            index += 2;
-            // this is our TTL
-            let ttl = u32::from_be_bytes(self.datagram[index..index + 4].try_into().unwrap());
+            let ttl = (self.u16_at(index + 4)? as u32) << 16 | self.u16_at(index + 6)? as u32;
             log::trace!("got ttl: {}", ttl);
-            index += 4;
-            // this is the payload length
-            let addr_len = u16::from_be_bytes(self.datagram[index..index + 2].try_into().unwrap());
-            index += 2;
-            match addr_len {
-                // ipv4
-                4 => {
-                    if atype != 1 {
-                        log::error!("Got a 4-byte address, but ATYPE != A (1)");
-                        return Err(FormatError);
-                    }
-                    // this copy happens because I can't figure out how to get Ipv4Addr::from() to realize
-                    // it's casting from a [u8;4]
-                    let mut rdata: [u8; 4] = [0; 4];
-                    for (&src, dst) in self.datagram[index..index + 4].iter().zip(rdata.iter_mut()) {
-                        *dst = src;
-                    }
-                    let addr = IpAddr::V4(Ipv4Addr::from(rdata));
-                    index += 4;
-                    map.insert(addr, ttl);
+            let rdlength = self.u16_at(index + 8)? as usize;
+            index += 10;
+            let rdata = self.datagram.get(index..index + rdlength).ok_or(FormatError)?;
+            index += rdlength;
+            match atype {
+                // A
+                1 => {
+                    let octets: [u8; 4] = rdata.try_into().map_err(|_| FormatError)?;
+                    map.insert(IpAddr::V4(Ipv4Addr::from(octets)), ttl);
                 }
-                // ipv6
-                16 => {
-                    if atype != 28 {
-                        log::error!("Got a 16-byte address, but ATYPE != AAAA (28)");
-                        return Err(FormatError);
-                    }
-                    // this copy happens because I can't figure out how to get Ipv6Addr::from() to realize
-                    // it's casting from a [u8;4]
-                    let mut rdata: [u8; 16] = [0; 16];
-                    for (&src, dst) in self.datagram[index..index + 16].iter().zip(rdata.iter_mut()) {
-                        *dst = src;
-                    }
-                    let addr = IpAddr::V6(Ipv6Addr::from(rdata));
-                    index += 16;
-                    map.insert(addr, ttl);
+                // AAAA
+                28 => {
+                    let octets: [u8; 16] = rdata.try_into().map_err(|_| FormatError)?;
+                    map.insert(IpAddr::V6(Ipv6Addr::from(octets)), ttl);
                 }
-                _ => {
-                    log::error!("Length field does not match a known record type");
-                    return Err(FormatError);
-                }
+                // The server we ask follows a CNAME for us: the addresses it leads to are in the same answer.
+                _ => log::trace!("skipping record of type {}", atype),
             }
         }
 
+        // An empty map must not reach the cache: Lookup picks a random entry from it.
+        if map.is_empty() {
+            return Err(DnsResponseCode::NameError);
+        }
         Ok(map)
     }
 
@@ -660,4 +622,42 @@ fn main() -> ! {
     }
     log::trace!("quitting");
     xous::terminate_process(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// "x.io" is an alias of "y.io", which has two addresses. The names of the
+    /// address records point into the CNAME record instead of at the question.
+    const CNAME_RESPONSE: &[u8] = &[
+        0x12, 0x34, 0x81, 0x80, 0, 1, 0, 3, 0, 0, 0, 0, // header: 1 question, 3 answers
+        1, b'x', 2, b'i', b'o', 0, 0, 1, 0, 1, // question: x.io, A, IN
+        0xc0, 12, 0, 5, 0, 1, 0, 0, 1, 0x28, 0, 6, 1, b'y', 2, b'i', b'o', 0, // x.io CNAME y.io
+        0xc0, 34, 0, 1, 0, 1, 0, 0, 1, 0x28, 0, 4, 192, 0, 2, 1, // y.io A 192.0.2.1
+        0xc0, 34, 0, 1, 0, 1, 0, 0, 1, 0x28, 0, 4, 192, 0, 2, 2, // y.io A 192.0.2.2
+    ];
+
+    #[test]
+    fn cname_chain_yields_the_addresses() {
+        let map = Message::from(CNAME_RESPONSE).parse_response().unwrap();
+        assert_eq!(map.len(), 2);
+        assert_eq!(map[&IpAddr::from([192, 0, 2, 1])], 296);
+        assert_eq!(map[&IpAddr::from([192, 0, 2, 2])], 296);
+    }
+
+    #[test]
+    fn truncated_response_is_an_error() {
+        for len in 0..CNAME_RESPONSE.len() {
+            let result = Message::from(&CNAME_RESPONSE[..len]).parse_response();
+            assert!(matches!(result, Err(DnsResponseCode::FormatError)), "length {}: {:?}", len, result);
+        }
+    }
+
+    #[test]
+    fn cname_without_address_is_an_error() {
+        let mut response = CNAME_RESPONSE[..40].to_vec();
+        response[7] = 1;
+        assert!(matches!(Message::from(&response).parse_response(), Err(DnsResponseCode::NameError)));
+    }
 }

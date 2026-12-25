@@ -35,9 +35,9 @@
 # runner `services/net-tests` waits for the net service to report an
 # interface address (`_|TT|_NET.OK,<ip>,_|TE|_`) and emits the same sentinel
 # shape as fs with its own totals line (`NET-TESTS DONE: pass=.. fail=..
-# xfail=.. xpass=.. total=..`, then `CI done`). The suite is 99 tests (smoke
-# 12, tcp 25, udp 14, errors 9, sockopts 8, dns 10, concur 10, timeouts 11).
-# Expected steady-state totals: pass=71 fail=0 xfail=28 xpass=0 total=99.
+# xfail=.. xpass=.. total=..`, then `CI done`). The suite is 100 tests (smoke
+# 12, tcp 25, udp 14, errors 9, sockopts 8, dns 11, concur 10, timeouts 11).
+# Expected steady-state totals: pass=75 fail=0 xfail=25 xpass=0 total=100.
 # See emulation/tests/net-ci.resc, emulation/tests/std-net.robot, and
 # tools/std-net-ci.py.
 #
