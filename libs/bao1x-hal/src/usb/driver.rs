@@ -1282,7 +1282,6 @@ impl CorigineUsb {
             dummy += unsafe { self.csr.base().add(i).read_volatile() };
         }
         println!("USB reset done: {:x}", dummy);
-        self.reset_transfer_state();
     }
 
     pub fn init(&mut self, speed: Option<PortSpeed>) {
@@ -1294,7 +1293,6 @@ impl CorigineUsb {
             )
         };
         ifram_slice.fill(0);
-        self.reset_transfer_state();
 
         self.csr.rmwf(USBCMD_INT_ENABLE, 0);
         self.csr.rmwf(USBCMD_RUN_STOP, 0);
