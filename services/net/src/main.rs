@@ -497,7 +497,21 @@ fn main() -> ! {
             Some(poll_at) if timestamp < poll_at => poll_at - timestamp,
             _ => Duration::from_millis(NET_DEFAULT_POLL_MS),
         };
-        let msg_or_timeout = core_rx.recv_timeout(std::time::Duration::from_millis(deadline.millis()));
+        // smoltcp does not know about the timeouts of the waiting libstd calls. A call expires
+        // once `now` is past its expiry, so wake 1 ms after the earliest one.
+        let next_expiry = tcp_rx_waiting
+            .iter()
+            .chain(tcp_tx_waiting.iter())
+            .chain(tcp_peek_waiting.iter())
+            .flatten()
+            .filter_map(|w| w.expiry.map(|e| e.get()))
+            .chain(udp_rx_waiting.iter().flatten().filter_map(|u| u.expiry))
+            .min();
+        let deadline_ms = match next_expiry {
+            Some(expiry) => deadline.millis().min(expiry.saturating_sub(now).saturating_add(1)),
+            None => deadline.millis(),
+        };
+        let msg_or_timeout = core_rx.recv_timeout(std::time::Duration::from_millis(deadline_ms));
         let mut msg = match msg_or_timeout {
             Ok(m) => m,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
@@ -1239,15 +1253,10 @@ fn main() -> ! {
                                             continue;
                                         }
                                     };
-                                    // test images (renode-minimal): the EC has no DHCP peer, so its
-                                    // config reports are never Bound (all-zero addresses); applying
-                                    // one would wipe the static config seeded at boot.
-                                    #[cfg(feature = "renode-minimal")]
+                                    // Without a lease the EC reports all-zero addresses. A 0.0.0.0
+                                    // gateway makes smoltcp panic on the next packet an open socket sends.
                                     if config.dhcp != com_rs::DhcpState::Bound {
-                                        log::info!(
-                                            "renode-minimal: ignoring non-Bound EC config report ({:?})",
-                                            config.dhcp
-                                        );
+                                        log::info!("ignoring non-Bound EC config report ({:?})", config.dhcp);
                                         continue;
                                     }
                                     apply_ipv4_config(
@@ -1359,11 +1368,9 @@ fn main() -> ! {
                 log::trace!("NetPump");
                 let now = timer.elapsed_ms();
                 let timestamp = Instant::from_millis(now as i64);
-                if iface.poll(timestamp, &mut device, &mut sockets) == PollResult::None {
-                    // nothing to do, continue on.
-                    log::debug!("No change to socket readiness");
-                    continue;
-                } else {
+                // Don't return early when nothing changed: the blocks below also expire waiting
+                // calls and retire closing sockets, which has to happen on a quiet interface too.
+                if iface.poll(timestamp, &mut device, &mut sockets) != PollResult::None {
                     log::debug!("Socket readiness changed");
                 }
 

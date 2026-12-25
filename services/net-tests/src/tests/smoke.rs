@@ -177,8 +177,6 @@ pub fn tcp_shutdown_write() {
 
 /// Closing a TCP socket that generated no traffic must complete: dropping a
 /// never-connected listener returns promptly.
-/// XFAIL: StdTcpClose parks in tcp_tx_closing, serviced only when the pump poll() reports activity — never on
-/// a quiet socket, services/net/src/main.rs.
 pub fn tcp_close_idle_listener() {
     let port = next_port();
     let listener = check!(TcpListener::bind(SocketAddr::new(LOOPBACK, port)));
@@ -256,8 +254,6 @@ fn udp_roundtrip(ip: IpAddr) {
 
 /// A 2 s read timeout on a quiet connected socket must surface as WouldBlock
 /// or TimedOut after roughly 2 s.
-/// XFAIL: the timeout reapers run only past the pump poll() early-return that a quiet socket never trips,
-/// services/net/src/main.rs.
 pub fn tcp_read_timeout_quiet() {
     let port = next_port();
     let addr = SocketAddr::new(LOOPBACK, port);
@@ -269,7 +265,7 @@ pub fn tcp_read_timeout_quiet() {
     });
     let (served, _peer) = check!(accepted);
     // the peer must stay open AND quiet through the read window, and the
-    // expected-failure path (NTC-1) panics right past this frame: park the
+    // failure path panics right past this frame: park the
     // peer sockets in ManuallyDrop so the unwind cannot block on a close
     // (NTC-5) — they leak on the panic path, discarded on the happy path
     let served = ManuallyDrop::new(served);
@@ -385,7 +381,5 @@ pub const TESTS: &[(&str, fn())] = &[
 pub const XFAILS: &[(&str, &str)] = &[
     ("smoke::tcp_connect_refused", "NTC-6"),
     ("smoke::tcp_shutdown_write", "NTC-4"),
-    ("smoke::tcp_close_idle_listener", "NTC-5"),
     ("smoke::udp_send_recv_loopback", "NTC-2"),
-    ("smoke::tcp_read_timeout_quiet", "NTC-1"),
 ];

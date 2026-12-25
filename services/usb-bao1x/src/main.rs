@@ -853,6 +853,13 @@ pub(crate) fn main_hw() -> ! {
                 buffer.replace(request).unwrap();
             }
             Opcode::LogString => {
+                // Do not queue CDC IN data before the host has configured the
+                // device. The endpoint is not polled until then, so a queued
+                // packet would occupy the endpoint's app-buffer slot across a
+                // host reset/re-enumeration (and then cannot be retired).
+                if cu.device.state() != usb_device::device::UsbDeviceState::Configured {
+                    continue;
+                }
                 // the logger API is "best effort" only. Because retries and response codes can cause problems
                 // in the logger API, if anything goes wrong, we prefer to discard characters rather than get
                 // the whole subsystem stuck in some awful recursive error handling hell.

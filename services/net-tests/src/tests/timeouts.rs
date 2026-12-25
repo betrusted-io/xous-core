@@ -1,11 +1,8 @@
 //! timeouts theme: read/peek/write/recv/connect timeout semantics; Renode's
 //! virtual clock makes every elapsed-time assertion deterministic.
-//! Theme-wide hazard (#880 / NTC-1): on dev the timeout reapers run only in
-//! the NetPump handler, whose `if !iface.poll(..) { continue; }` early-return
-//! skips them while the interface is quiet — exactly when a timeout matters.
-//! Every quiet-socket timeout op therefore runs inside `harness::bounded`
-//! (generous guard) that turns the hang into a deterministic panic; such tests
-//! are XFAIL NTC-1. Assertions state the correct contract; never weaken one.
+//! Every quiet-socket timeout op runs inside `harness::bounded` (generous
+//! guard), so a timeout that never fires becomes a deterministic panic instead
+//! of a hang. Assertions state the correct contract; never weaken one.
 
 use core::mem::ManuallyDrop;
 use std::io::{self, ErrorKind, Read, Write};
@@ -27,8 +24,6 @@ const BLACKHOLE: Ipv4Addr = Ipv4Addr::new(10, 254, 254, 254);
 /// With a 2 s read timeout set, a first read on a socket with data pending
 /// returns that data, and a second read on the now-quiet socket must err
 /// WouldBlock-or-TimedOut after roughly the timeout.
-/// XFAIL: the quiet-socket rx reaper is skipped by the NetPump early-return, so the second read never
-/// returns, services/net/src/main.rs:1305-1308.
 pub fn tcp_read_timeout_after_data() {
     let port = next_port();
     let addr = SocketAddr::new(LOOPBACK, port);
@@ -42,7 +37,7 @@ pub fn tcp_read_timeout_after_data() {
     check!(client.set_read_timeout(Some(Duration::from_secs(2))));
     check!(served.write_all(b"data"));
     // the peer must stay open AND quiet through the timeout window, and the
-    // expected-failure path (NTC-1) panics right past this frame: park the
+    // failure path panics right past this frame: park the
     // peer sockets in ManuallyDrop so the unwind cannot block on a close
     // (NTC-5) — they leak on the panic path, discarded on the happy path
     let served = ManuallyDrop::new(served);
@@ -84,8 +79,6 @@ pub fn tcp_read_timeout_after_data() {
 
 /// With a 2 s read timeout set, peek() on a quiet connected socket must err
 /// WouldBlock-or-TimedOut after roughly 2 s (SO_RCVTIMEO applies to MSG_PEEK).
-/// XFAIL: the tcp_peek_waiting reaper sits behind the NetPump quiet-iface early-return, so peek never
-/// returns, services/net/src/main.rs:1413-1476.
 pub fn tcp_peek_timeout_quiet() {
     let port = next_port();
     let addr = SocketAddr::new(LOOPBACK, port);
@@ -97,7 +90,7 @@ pub fn tcp_peek_timeout_quiet() {
     });
     let (served, _peer) = check!(accepted);
     // peer sockets stay open and quiet through the window; ManuallyDrop so
-    // the expected NTC-1 panic cannot unwind into a blocking close (NTC-5)
+    // a guard panic cannot unwind into a blocking close (NTC-5)
     let served = ManuallyDrop::new(served);
     let listener = ManuallyDrop::new(listener);
     check!(client.set_read_timeout(Some(Duration::from_secs(2))));
@@ -140,7 +133,7 @@ pub fn tcp_write_timeout_full_buffers() {
     });
     let (served, _peer) = check!(accepted);
     // the peer must stay open and must NOT read through the whole test, and
-    // the expected NTC-1 panic unwinds past this frame: ManuallyDrop (NTC-5)
+    // a guard panic unwinds past this frame: ManuallyDrop (NTC-5)
     let served = ManuallyDrop::new(served);
     let listener = ManuallyDrop::new(listener);
     check!(client.set_write_timeout(Some(Duration::from_secs(2))));
@@ -369,8 +362,6 @@ pub fn timeout_submillisecond_getter_none() {
 /// connect_timeout(500 ms) to an off-subnet blackhole must err after >= the
 /// timeout and within budget; the pinned kind is AddrNotAvailable (contract:
 /// TimedOut). Quarantined at the theme tail — it leaks a SynSent socket.
-/// XFAIL: the connect-timeout abort is serviced only via the NetPump connect scan, skipped by the quiet-iface
-/// early-return, services/net/src/main.rs:1336-1362.
 pub fn tcp_connect_timeout_fires() {
     let addr = SocketAddr::new(IpAddr::V4(BLACKHOLE), 1);
     let (result, elapsed) = bounded("connect_timeout(500 ms) to a blackhole", 10, move || {
@@ -560,8 +551,4 @@ pub const TESTS: &[TestEntry] = &[
     ("timeouts::tcp_connect_after_blackhole_still_works", tcp_connect_after_blackhole_still_works as fn()),
 ];
 
-pub const XFAILS: &[XfailEntry] = &[
-    ("timeouts::tcp_read_timeout_after_data", "NTC-1"),
-    ("timeouts::tcp_peek_timeout_quiet", "NTC-1"),
-    ("timeouts::tcp_connect_timeout_fires", "NTC-1"),
-];
+pub const XFAILS: &[XfailEntry] = &[];
