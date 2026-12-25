@@ -488,7 +488,21 @@ fn main() -> ! {
             Some(poll_at) if timestamp < poll_at => poll_at - timestamp,
             _ => Duration::from_millis(NET_DEFAULT_POLL_MS),
         };
-        let msg_or_timeout = core_rx.recv_timeout(std::time::Duration::from_millis(deadline.millis()));
+        // smoltcp does not know about the timeouts of the waiting libstd calls. A call expires
+        // once `now` is past its expiry, so wake 1 ms after the earliest one.
+        let next_expiry = tcp_rx_waiting
+            .iter()
+            .chain(tcp_tx_waiting.iter())
+            .chain(tcp_peek_waiting.iter())
+            .flatten()
+            .filter_map(|w| w.expiry.map(|e| e.get()))
+            .chain(udp_rx_waiting.iter().flatten().filter_map(|u| u.expiry))
+            .min();
+        let deadline_ms = match next_expiry {
+            Some(expiry) => deadline.millis().min(expiry.saturating_sub(now).saturating_add(1)),
+            None => deadline.millis(),
+        };
+        let msg_or_timeout = core_rx.recv_timeout(std::time::Duration::from_millis(deadline_ms));
         let mut msg = match msg_or_timeout {
             Ok(m) => m,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
@@ -1350,11 +1364,9 @@ fn main() -> ! {
                 log::trace!("NetPump");
                 let now = timer.elapsed_ms();
                 let timestamp = Instant::from_millis(now as i64);
-                if !iface.poll(timestamp, &mut device, &mut sockets) {
-                    // nothing to do, continue on.
-                    log::debug!("No change to socket readiness");
-                    continue;
-                } else {
+                // Don't return early when nothing changed: the blocks below also expire waiting
+                // calls and retire closing sockets, which has to happen on a quiet interface too.
+                if iface.poll(timestamp, &mut device, &mut sockets) {
                     log::debug!("Socket readiness changed");
                 }
 
