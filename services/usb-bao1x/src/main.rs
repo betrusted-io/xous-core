@@ -768,7 +768,7 @@ pub(crate) fn main_hw() -> ! {
                                 };
                                 let mut buf = response.to_original::<UsbSerialBinary, _>().unwrap();
                                 let chars_avail = serial_buf.len().min(SERIAL_BINARY_BUFLEN);
-                                buf.d.copy_from_slice(serial_buf.drain(..chars_avail).as_slice());
+                                buf.d.extend_from_slice(serial_buf.drain(..chars_avail).as_slice());
                                 response.replace(buf).unwrap();
                                 // the rx_msg will drop and respond to the listener
                             }
