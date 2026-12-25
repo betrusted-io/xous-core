@@ -37,7 +37,7 @@
 # shape as fs with its own totals line (`NET-TESTS DONE: pass=.. fail=..
 # xfail=.. xpass=.. total=..`, then `CI done`). The suite is 99 tests (smoke
 # 12, tcp 25, udp 14, errors 9, sockopts 8, dns 10, concur 10, timeouts 11).
-# Expected steady-state totals: pass=71 fail=0 xfail=28 xpass=0 total=99.
+# Expected steady-state totals: pass=83 fail=0 xfail=16 xpass=0 total=99.
 # See emulation/tests/net-ci.resc, emulation/tests/std-net.robot, and
 # tools/std-net-ci.py.
 #
