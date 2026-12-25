@@ -107,12 +107,37 @@ impl SwapWriter {
     /// after deployment to a user device.
     pub fn encrypt_to<T, P: AsRef<Path>>(
         &mut self,
-        mut f: T,
+        f: T,
         private_key: &pem::Pem,
         anti_rollback_manual: Option<usize>,
         git_rev_override: Option<&str>,
         semver: Option<[u8; 16]>,
         pq_private_key: Option<(P, Option<P>)>,
+    ) -> Result<usize>
+    where
+        T: Write + Seek,
+    {
+        let pq_key_bytes = load_pq_key_bytes(pq_private_key)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+        self.encrypt_to_with_pq_bytes(
+            f,
+            private_key,
+            anti_rollback_manual,
+            git_rev_override,
+            semver,
+            pq_key_bytes,
+        )
+    }
+
+    /// Same as [`Self::encrypt_to`], accepting pre-loaded raw PQ signing key bytes.
+    pub fn encrypt_to_with_pq_bytes<T, P: AsRef<Path>>(
+        &mut self,
+        mut f: T,
+        private_key: &pem::Pem,
+        anti_rollback_manual: Option<usize>,
+        git_rev_override: Option<&str>,
+        semver: Option<[u8; 16]>,
+        pq_private_key: Option<([u8; 64], Option<P>)>,
     ) -> Result<usize>
     where
         T: Write + Seek,
@@ -169,8 +194,7 @@ impl SwapWriter {
             function,
             anti_rollback_manual,
             false,
-            load_pq_key_bytes(pq_private_key)
-                .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?,
+            pq_private_key,
         )
         .map_err(|_| std::io::Error::new(std::io::ErrorKind::Other, "Can't sign swap image"))?;
         // write the header, less space for the signature
