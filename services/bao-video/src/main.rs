@@ -87,45 +87,6 @@ fn encode_base64(input: &[u8]) -> String { general_purpose::STANDARD.encode(inpu
 
 /// This converts a frame of `[u8]` grayscale pixels that may be larger than the native
 /// frame buffer resolution into a black and white bitmap.
-#[cfg(not(feature = "oem-baosec-lite"))]
-pub fn blit_to_display(display: &mut Oled128x128, frame: &[u8], display_cleared: bool, bw_thresh: &mut u8) {
-    let mut sum: u32 = 0;
-    let mut count: u32 = 0;
-    for (y, row) in frame.chunks(IMAGE_WIDTH).enumerate() {
-        if y & 1 == 0 {
-            // skip every other line
-            for (x, &pixval) in row.iter().enumerate() {
-                if x & 1 == 0 {
-                    // skip every other pixel
-                    if y < display.dimensions().x as usize * 2
-                        && x < display.dimensions().y as usize * 2 - (gfx::CHAR_HEIGHT as usize + 1) * 2
-                    {
-                        let luminance = pixval & 0xff;
-                        sum += luminance as u32;
-                        count += 1;
-                        if luminance > *bw_thresh {
-                            display.put_pixel(Point::new(y as isize / 2, x as isize / 2), Mono::White.into());
-                        } else {
-                            // optimization to avoid some computation if we're blitting to an already-black
-                            // buffer
-                            if !display_cleared {
-                                display.put_pixel(
-                                    Point::new(y as isize / 2, x as isize / 2),
-                                    Mono::Black.into(),
-                                );
-                            }
-                        }
-                    } else {
-                        break;
-                    }
-                }
-            }
-        }
-    }
-    *bw_thresh = (sum / count) as u8;
-}
-
-#[cfg(feature = "oem-baosec-lite")]
 pub fn blit_to_display(display: &mut Oled128x128, frame: &[u8], display_cleared: bool, bw_thresh: &mut u8) {
     let mut sum: u32 = 0;
     let mut count: u32 = 0;
