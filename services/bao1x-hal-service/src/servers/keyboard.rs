@@ -333,6 +333,7 @@ fn keyboard_service() {
         let dkpc_ptr = unsafe { kpc_aoint.kpc.base() as usize };
         let irq_ptr = unsafe { kpc_aoint.irq.base() as usize };
         let ao_ptr = unsafe { kpc_aoint.ao.base() as usize };
+        let base = unsafe { kpc_aoint.kpc.base() } as u32;
         move || {
             let dkpc = CSR::new(dkpc_ptr as *mut u32);
             let mut irq = CSR::new(irq_ptr as *mut u32);
@@ -341,7 +342,7 @@ fn keyboard_service() {
             loop {
                 tt.sleep_ms(1000);
                 for i in (0..6).chain(12..13).chain(8..9) {
-                    log::info!("{:x}: {:x} ", i * 4, unsafe { kpc_aoint.kpc.base().add(i).read_volatile() });
+                    log::info!("{:x}: {:x} ", i * 4, unsafe { (base as *mut u32).add(i).read_volatile() });
                 }
                 let fr = AoIntStatus::new_with_raw_value(ao.r(utra::ao_sysctrl::SFR_AOFR));
                 let pending = irq.r(utralib::utra::irqarray2::EV_PENDING);
