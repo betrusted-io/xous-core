@@ -269,7 +269,7 @@ impl<'a> ShellCmdApi<'a> for Test {
                     write!(ret, "Wrote {:x} into {:x}", data, adr).ok();
                 }
             }
-            #[cfg(all(not(feature = "hosted-baosec"), feature = "oem-baosec-lite"))]
+            #[cfg(not(feature = "hosted-baosec"))]
             "accel" => {
                 use std::time::{Duration, Instant};
 
