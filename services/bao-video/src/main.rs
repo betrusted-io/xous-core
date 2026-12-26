@@ -31,11 +31,12 @@ use bao1x_emu::{
     display::{MainThreadToken, Mono, Oled128x128, claim_main_thread},
     udma::UdmaGlobal,
 };
+#[cfg(feature = "oem-baosec-lite")]
+use bao1x_hal::board::CAM_RESET_PINS;
 // breadcrumb to future self:
 //   - For GC0308 drivers, look in code/esp32-camera for sample code/constants
 #[cfg(feature = "board-baosec")]
 use bao1x_hal::{
-    board::CAM_RESET_PINS,
     gc2145::Gc2145,
     i2c::I2c,
     sh1107::{MainThreadToken, Mono, Oled128x128, claim_main_thread},
@@ -282,6 +283,9 @@ pub fn wrapped_main(main_thread_token: MainThreadToken) -> ! {
     #[cfg(feature = "oem-baosec-lite")]
     let cam_clk = (IoxPort::PA, 3);
 
+    #[cfg(not(feature = "oem-baosec-lite"))]
+    log::info!("configured for baosec!!!");
+
     #[cfg(not(feature = "hosted-baosec"))]
     let (mut cam, cam_pdwn) = {
         // wait for other inits to finish so we can do this roughly atomically
@@ -315,24 +319,12 @@ pub fn wrapped_main(main_thread_token: MainThreadToken) -> ! {
             Some(IoxEnable::Disable),
             Some(IoxDriveStrength::Drive8mA),
         );
-        #[cfg(not(feature = "oem-baosec-lite"))]
-        {
-            timer.wo(utra::pwm::REG_CH_EN, 1);
-            timer.rmwf(utra::pwm::REG_TIM0_CFG_R_TIMER0_SAW, 1);
-            timer.rmwf(utra::pwm::REG_TIM0_CH0_TH_R_TIMER0_CH0_TH, 0);
-            timer.rmwf(utra::pwm::REG_TIM0_CH0_TH_R_TIMER0_CH0_MODE, 3);
-            unsafe { timer.base().add(2).write_volatile(0) }; // for some reason the register extraction didn't get this register...
-            timer.rmwf(utra::pwm::REG_TIM0_CMD_R_TIMER0_START, 0);
-        }
-        #[cfg(feature = "oem-baosec-lite")]
-        {
-            timer.wo(utra::pwm::REG_CH_EN, 1);
-            timer.rmwf(utra::pwm::REG_TIM0_CFG_R_TIMER0_SAW, 1);
-            timer.rmwf(utra::pwm::REG_TIM0_CH3_TH_R_TIMER0_CH3_TH, 0);
-            timer.rmwf(utra::pwm::REG_TIM0_CH3_TH_R_TIMER0_CH3_MODE, 3);
-            unsafe { timer.base().add(2).write_volatile(0) }; // for some reason the register extraction didn't get this register...
-            timer.rmwf(utra::pwm::REG_TIM0_CMD_R_TIMER0_START, 0);
-        }
+        timer.wo(utra::pwm::REG_CH_EN, 1);
+        timer.rmwf(utra::pwm::REG_TIM0_CFG_R_TIMER0_SAW, 1);
+        timer.rmwf(utra::pwm::REG_TIM0_CH3_TH_R_TIMER0_CH3_TH, 0);
+        timer.rmwf(utra::pwm::REG_TIM0_CH3_TH_R_TIMER0_CH3_MODE, 3);
+        unsafe { timer.base().add(2).write_volatile(0) }; // for some reason the register extraction didn't get this register...
+        timer.rmwf(utra::pwm::REG_TIM0_CMD_R_TIMER0_START, 0);
         /* // register debug
         for i in 0..12 {
             println!("0x{:2x}: 0x{:08x}", i, unsafe { pwm.add(i).read_volatile() })
@@ -344,6 +336,8 @@ pub fn wrapped_main(main_thread_token: MainThreadToken) -> ! {
         let cam_pdwn = bao1x_hal::board::setup_camera_pins(&iox);
         // this is safe because we turned on the clocks before calling it
         let mut cam = unsafe { Gc2145::new().expect("couldn't allocate camera") };
+        #[cfg(not(feature = "oem-baosec-lite"))]
+        bao1x_hal::board::assert_cam_reset(&iox, false);
 
         timer.rmwf(utra::pwm::REG_TIM0_CMD_R_TIMER0_START, 1);
         tt.sleep_ms(2).ok(); // wait for camera to clock-up
@@ -513,9 +507,9 @@ pub fn wrapped_main(main_thread_token: MainThreadToken) -> ! {
                             #[cfg(not(feature = "oem-baosec-lite"))]
                             {
                                 // cam reset is isolated - display does not need re-init
-                                iox.set_gpio_pin_value(CAM_RESET_PINS.0, CAM_RESET_PINS.1, IoxValue::High);
+                                bao1x_hal::board::assert_cam_reset(&iox, true);
                                 tt.sleep_ms(5).ok();
-                                iox.set_gpio_pin_value(CAM_RESET_PINS.0, CAM_RESET_PINS.1, IoxValue::Low);
+                                bao1x_hal::board::assert_cam_reset(&iox, false);
                             }
 
                             // display "wait" icon
