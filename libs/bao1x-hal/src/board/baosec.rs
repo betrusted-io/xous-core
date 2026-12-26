@@ -486,9 +486,15 @@ pub fn kpc_sr0_to_key(raw_event: u32) -> [KeyPress; 4] {
     for position in 0..12 {
         if (masked & (1 << position)) == 0 {
             let kp_candidate = match position {
+                #[cfg(feature = "oem-baosec-lite")]
                 0 => KeyPress::Down,
+                #[cfg(not(feature = "oem-baosec-lite"))]
+                2 => KeyPress::Down,
                 1 => KeyPress::Select,
+                #[cfg(feature = "oem-baosec-lite")]
                 2 => KeyPress::Up,
+                #[cfg(not(feature = "oem-baosec-lite"))]
+                0 => KeyPress::Up,
                 4 => KeyPress::Left,
                 5 => KeyPress::Right,
                 6 => KeyPress::Center,
@@ -514,9 +520,15 @@ pub fn kpc_sr0_to_key(raw_event: u32) -> [KeyPress; 4] {
 pub fn kpc_sr1_to_key(raw_event: u32) -> KeyPress {
     let masked = raw_event & 0xFF;
     match masked {
+        #[cfg(feature = "oem-baosec-lite")]
         0x10 => KeyPress::Down,
+        #[cfg(not(feature = "oem-baosec-lite"))]
+        0x12 => KeyPress::Down,
         0x11 => KeyPress::Select,
+        #[cfg(feature = "oem-baosec-lite")]
         0x12 => KeyPress::Up,
+        #[cfg(not(feature = "oem-baosec-lite"))]
+        0x10 => KeyPress::Up,
         0x14 => KeyPress::Left,
         0x15 => KeyPress::Right,
         0x16 => KeyPress::Center,
