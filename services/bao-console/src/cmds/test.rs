@@ -278,7 +278,7 @@ impl<'a> ShellCmdApi<'a> for Test {
 
                 let mut i2c = I2c::new();
                 // Initialize
-                let mut accel = Lis2dh12::new(&mut i2c).unwrap();
+                let accel = Lis2dh12::new(&mut i2c).unwrap();
 
                 // Check orientation
                 let duration = Duration::from_secs(2);
