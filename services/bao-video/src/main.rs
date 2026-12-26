@@ -31,6 +31,8 @@ use bao1x_emu::{
     display::{MainThreadToken, Mono, Oled128x128, claim_main_thread},
     udma::UdmaGlobal,
 };
+#[cfg(feature = "oem-baosec-lite")]
+use bao1x_hal::board::CAM_RESET_PINS;
 // breadcrumb to future self:
 //   - For GC0308 drivers, look in code/esp32-camera for sample code/constants
 #[cfg(feature = "board-baosec")]
@@ -85,45 +87,6 @@ fn encode_base64(input: &[u8]) -> String { general_purpose::STANDARD.encode(inpu
 
 /// This converts a frame of `[u8]` grayscale pixels that may be larger than the native
 /// frame buffer resolution into a black and white bitmap.
-#[cfg(not(feature = "oem-baosec-lite"))]
-pub fn blit_to_display(display: &mut Oled128x128, frame: &[u8], display_cleared: bool, bw_thresh: &mut u8) {
-    let mut sum: u32 = 0;
-    let mut count: u32 = 0;
-    for (y, row) in frame.chunks(IMAGE_WIDTH).enumerate() {
-        if y & 1 == 0 {
-            // skip every other line
-            for (x, &pixval) in row.iter().enumerate() {
-                if x & 1 == 0 {
-                    // skip every other pixel
-                    if y < display.dimensions().x as usize * 2
-                        && x < display.dimensions().y as usize * 2 - (gfx::CHAR_HEIGHT as usize + 1) * 2
-                    {
-                        let luminance = pixval & 0xff;
-                        sum += luminance as u32;
-                        count += 1;
-                        if luminance > *bw_thresh {
-                            display.put_pixel(Point::new(y as isize / 2, x as isize / 2), Mono::White.into());
-                        } else {
-                            // optimization to avoid some computation if we're blitting to an already-black
-                            // buffer
-                            if !display_cleared {
-                                display.put_pixel(
-                                    Point::new(y as isize / 2, x as isize / 2),
-                                    Mono::Black.into(),
-                                );
-                            }
-                        }
-                    } else {
-                        break;
-                    }
-                }
-            }
-        }
-    }
-    *bw_thresh = (sum / count) as u8;
-}
-
-#[cfg(feature = "oem-baosec-lite")]
 pub fn blit_to_display(display: &mut Oled128x128, frame: &[u8], display_cleared: bool, bw_thresh: &mut u8) {
     let mut sum: u32 = 0;
     let mut count: u32 = 0;
@@ -231,6 +194,10 @@ pub fn wrapped_main(main_thread_token: MainThreadToken) -> ! {
 
     let mut display = Oled128x128::new(main_thread_token, bao1x_api::PERCLK, &iox, &udma_global);
     retry_display_op(&udma_global, &mut display, |d| d.init()).unwrap();
+    // safety: this follows init()
+    unsafe {
+        display.powerup();
+    }
     display.clear();
     retry_display_op(&udma_global, &mut display, |d| d.draw()).unwrap();
 
@@ -273,9 +240,12 @@ pub fn wrapped_main(main_thread_token: MainThreadToken) -> ! {
     udma_global.udma_clock_config(PeriphId::Cam, true);
     // ---- camera initialization
     #[cfg(all(not(feature = "oem-baosec-lite"), not(feature = "hosted-baosec")))]
-    let cam_clk = (IoxPort::PA, 0);
+    let cam_clk = (IoxPort::PA, 3);
     #[cfg(feature = "oem-baosec-lite")]
     let cam_clk = (IoxPort::PA, 3);
+
+    #[cfg(not(feature = "oem-baosec-lite"))]
+    log::info!("configured for baosec!!!");
 
     #[cfg(not(feature = "hosted-baosec"))]
     let (mut cam, cam_pdwn) = {
@@ -310,24 +280,12 @@ pub fn wrapped_main(main_thread_token: MainThreadToken) -> ! {
             Some(IoxEnable::Disable),
             Some(IoxDriveStrength::Drive8mA),
         );
-        #[cfg(not(feature = "oem-baosec-lite"))]
-        {
-            timer.wo(utra::pwm::REG_CH_EN, 1);
-            timer.rmwf(utra::pwm::REG_TIM0_CFG_R_TIMER0_SAW, 1);
-            timer.rmwf(utra::pwm::REG_TIM0_CH0_TH_R_TIMER0_CH0_TH, 0);
-            timer.rmwf(utra::pwm::REG_TIM0_CH0_TH_R_TIMER0_CH0_MODE, 3);
-            unsafe { timer.base().add(2).write_volatile(0) }; // for some reason the register extraction didn't get this register...
-            timer.rmwf(utra::pwm::REG_TIM0_CMD_R_TIMER0_START, 0);
-        }
-        #[cfg(feature = "oem-baosec-lite")]
-        {
-            timer.wo(utra::pwm::REG_CH_EN, 1);
-            timer.rmwf(utra::pwm::REG_TIM0_CFG_R_TIMER0_SAW, 1);
-            timer.rmwf(utra::pwm::REG_TIM0_CH3_TH_R_TIMER0_CH3_TH, 0);
-            timer.rmwf(utra::pwm::REG_TIM0_CH3_TH_R_TIMER0_CH3_MODE, 3);
-            unsafe { timer.base().add(2).write_volatile(0) }; // for some reason the register extraction didn't get this register...
-            timer.rmwf(utra::pwm::REG_TIM0_CMD_R_TIMER0_START, 0);
-        }
+        timer.wo(utra::pwm::REG_CH_EN, 1);
+        timer.rmwf(utra::pwm::REG_TIM0_CFG_R_TIMER0_SAW, 1);
+        timer.rmwf(utra::pwm::REG_TIM0_CH3_TH_R_TIMER0_CH3_TH, 0);
+        timer.rmwf(utra::pwm::REG_TIM0_CH3_TH_R_TIMER0_CH3_MODE, 3);
+        unsafe { timer.base().add(2).write_volatile(0) }; // for some reason the register extraction didn't get this register...
+        timer.rmwf(utra::pwm::REG_TIM0_CMD_R_TIMER0_START, 0);
         /* // register debug
         for i in 0..12 {
             println!("0x{:2x}: 0x{:08x}", i, unsafe { pwm.add(i).read_volatile() })
@@ -339,6 +297,8 @@ pub fn wrapped_main(main_thread_token: MainThreadToken) -> ! {
         let cam_pdwn = bao1x_hal::board::setup_camera_pins(&iox);
         // this is safe because we turned on the clocks before calling it
         let mut cam = unsafe { Gc2145::new().expect("couldn't allocate camera") };
+        #[cfg(not(feature = "oem-baosec-lite"))]
+        bao1x_hal::board::assert_cam_reset(&iox, false);
 
         timer.rmwf(utra::pwm::REG_TIM0_CMD_R_TIMER0_START, 1);
         tt.sleep_ms(2).ok(); // wait for camera to clock-up
@@ -494,14 +454,24 @@ pub fn wrapped_main(main_thread_token: MainThreadToken) -> ! {
 
                             // orientation is fixed through a reset of the whole display subsystem
                             // now issue a PRST_N - this will reset camera and OLED
-                            iox.set_gpio_pin_value(IoxPort::PA, 6, IoxValue::High);
-                            tt.sleep_ms(5).ok();
-                            iox.set_gpio_pin_value(IoxPort::PA, 6, IoxValue::Low);
-                            // have to re-init display after reset
-                            tt.sleep_ms(100).ok();
-                            display
-                                .init()
-                                .unwrap_or_else(|_| display_timeout_handler(&udma_global, &mut display));
+                            #[cfg(feature = "oem-baosec-lite")]
+                            {
+                                iox.set_gpio_pin_value(CAM_RESET_PINS.0, CAM_RESET_PINS.1, IoxValue::High);
+                                tt.sleep_ms(5).ok();
+                                iox.set_gpio_pin_value(CAM_RESET_PINS.0, CAM_RESET_PINS.1, IoxValue::Low);
+                                // have to re-init display after reset
+                                tt.sleep_ms(100).ok();
+                                display
+                                    .init()
+                                    .unwrap_or_else(|_| display_timeout_handler(&udma_global, &mut display));
+                            }
+                            #[cfg(not(feature = "oem-baosec-lite"))]
+                            {
+                                // cam reset is isolated - display does not need re-init
+                                bao1x_hal::board::assert_cam_reset(&iox, true);
+                                tt.sleep_ms(5).ok();
+                                bao1x_hal::board::assert_cam_reset(&iox, false);
+                            }
 
                             // display "wait" icon
                             display.blit_screen(&crate::waitscreen::BITMAP);

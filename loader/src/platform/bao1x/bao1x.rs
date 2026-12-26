@@ -139,12 +139,15 @@ pub fn early_init_hw() -> u32 {
 
         // setup all the board pins to a known state
         let iox = Iox::new(utra::iox::HW_IOX_BASE as *mut u32);
+        bao1x_hal::board::setup_periph_reset_pin(&iox);
         bao1x_hal::board::setup_display_pins(&iox);
         bao1x_hal::board::setup_memory_pins(&iox);
         bao1x_hal::board::setup_i2c_pins(&iox);
         bao1x_hal::board::setup_camera_pins(&iox);
         bao1x_hal::board::setup_kb_pins(&iox);
-        bao1x_hal::board::setup_oled_power_pin(&iox);
+        bao1x_hal::board::assert_periph_reset(&iox, false);
+        let oled_pwr = bao1x_hal::board::setup_oled_power_pin(&iox);
+        iox.set_gpio_pin(oled_pwr.0, oled_pwr.1, IoxValue::High);
         #[cfg(not(feature = "oem-baosec-lite"))]
         let trng_power = bao1x_hal::board::setup_trng_power_pin(&iox);
         // kernel expects the TRNG to be on
