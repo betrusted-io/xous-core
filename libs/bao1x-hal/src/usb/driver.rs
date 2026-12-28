@@ -1205,7 +1205,6 @@ impl CorigineUsb {
         self.app_deq_index.fill(0);
         self.app_ptr.fill(None);
         self.setup = None;
-        self.setup_tag = 0;
     }
 
     pub fn reset(&mut self) {
