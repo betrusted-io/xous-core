@@ -31,11 +31,13 @@ use std::thread;
 
 use byteorder::{ByteOrder, NetworkEndian};
 use smoltcp::iface::SocketHandle;
-use smoltcp::iface::{Config, Interface, SocketSet};
+use smoltcp::iface::{Config, Interface, PollResult, SocketSet};
 use smoltcp::phy::{Device, Tracer};
 use smoltcp::socket::{icmp, tcp, udp};
 use smoltcp::time::{Duration, Instant};
-use smoltcp::wire::{EthernetAddress, HardwareAddress, IpAddress, IpCidr, IpEndpoint, Ipv4Address};
+use smoltcp::wire::{
+    EthernetAddress, HardwareAddress, IpAddress, IpCidr, IpEndpoint, Ipv4Address, Ipv6Address,
+};
 use smoltcp::wire::{Icmpv4Packet, Icmpv4Repr, Icmpv6Packet, Icmpv6Repr};
 use xous::{CID, Message, SID, msg_blocking_scalar_unpack, msg_scalar_unpack, try_send_message};
 use xous_ipc::Buffer;
@@ -53,6 +55,13 @@ const PING_IDENT: u16 = 0x22b;
 /// number saves power. In general, most network events create an interrupt
 /// so the poll interval should be OK to be set quite high.
 const NET_DEFAULT_POLL_MS: u64 = 900;
+
+fn ip_address_octets(addr: IpAddress) -> Vec<u8> {
+    match addr {
+        IpAddress::Ipv4(a) => a.octets().to_vec(),
+        IpAddress::Ipv6(a) => a.octets().to_vec(),
+    }
+}
 
 #[allow(dead_code)]
 #[derive(num_derive::FromPrimitive, num_derive::ToPrimitive, Debug)]
@@ -628,10 +637,10 @@ fn main() -> ! {
                             let mut icmp_packet = Icmpv4Packet::new_unchecked(icmp_payload);
                             icmp_repr.emit(&mut icmp_packet, &device_caps.checksum);
                         }
-                        IpAddress::Ipv6(_) => {
+                        IpAddress::Ipv6(remote_v6) => {
                             // not sure if this is a valid thing to do, to just assign the source some number
                             // like this??
-                            let src_ipv6 = IpAddress::v6(0xfdaa, 0, 0, 0, 0, 0, 0, 1);
+                            let src_ipv6 = Ipv6Address::new(0xfdaa, 0, 0, 0, 0, 0, 0, 1);
                             let icmp_repr = Icmpv6Repr::EchoRequest {
                                 ident: PING_IDENT,
                                 seq_no: seq,
@@ -639,7 +648,7 @@ fn main() -> ! {
                             };
                             let icmp_payload = socket.send(icmp_repr.buffer_len(), remote).unwrap();
                             let mut icmp_packet = Icmpv6Packet::new_unchecked(icmp_payload);
-                            icmp_repr.emit(&src_ipv6, &remote, &mut icmp_packet, &device_caps.checksum);
+                            icmp_repr.emit(&src_ipv6, &remote_v6, &mut icmp_packet, &device_caps.checksum);
                         }
                     }
                     seq += 1;
@@ -1361,7 +1370,7 @@ fn main() -> ! {
                 let timestamp = Instant::from_millis(now as i64);
                 // Don't return early when nothing changed: the blocks below also expire waiting
                 // calls and retire closing sockets, which has to happen on a quiet interface too.
-                if iface.poll(timestamp, &mut device, &mut sockets) {
+                if iface.poll(timestamp, &mut device, &mut sockets) != PollResult::None {
                     log::debug!("Socket readiness changed");
                 }
 
@@ -1792,7 +1801,7 @@ fn main() -> ! {
                                                     connection.retop,
                                                     NetPingCallback::NoErr.to_usize().unwrap(),
                                                     u32::from_be_bytes(
-                                                        remote_addr.as_bytes().try_into().unwrap(),
+                                                        ip_address_octets(remote_addr).try_into().unwrap(),
                                                     )
                                                         as usize,
                                                     seq_no as usize,
@@ -1822,8 +1831,9 @@ fn main() -> ! {
                                                 connection.retop,
                                                 NetPingCallback::Unreachable.to_usize().unwrap()
                                                     | (reason_code as usize) << 24,
-                                                u32::from_be_bytes(remote_addr.as_bytes().try_into().unwrap())
-                                                    as usize,
+                                                u32::from_be_bytes(
+                                                    ip_address_octets(remote_addr).try_into().unwrap(),
+                                                ) as usize,
                                                 0,
                                                 0,
                                             ),
@@ -1844,19 +1854,19 @@ fn main() -> ! {
                                     }
                                 }
 
-                                IpAddress::Ipv6(_) => {
+                                IpAddress::Ipv6(remote_v6) => {
                                     // NOTE: actually not sure what src_ipv6 should be. This is just from an
                                     // example.
-                                    let src_ipv6 = IpAddress::v6(0xfdaa, 0, 0, 0, 0, 0, 0, 1);
+                                    let src_ipv6 = Ipv6Address::new(0xfdaa, 0, 0, 0, 0, 0, 0, 1);
                                     let icmp_packet = Icmpv6Packet::new_checked(&payload).unwrap();
                                     let icmp_repr = Icmpv6Repr::parse(
-                                        &remote_addr,
+                                        &remote_v6,
                                         &src_ipv6,
                                         &icmp_packet,
                                         &device_caps.checksum,
                                     )
                                     .unwrap();
-                                    let ra = remote_addr.as_bytes();
+                                    let ra = ip_address_octets(remote_addr);
                                     if let Icmpv6Repr::EchoReply { seq_no, data, .. } = icmp_repr {
                                         if let Some(_) = waiting_queue.get(&seq_no) {
                                             let packet_timestamp_ms = NetworkEndian::read_i64(data);
@@ -1927,7 +1937,7 @@ fn main() -> ! {
                     ping_destinations.retain(|conn, v|
                         if v.len() == 0 {
                             log::debug!("Dropping ping record for {:?}", conn.remote);
-                            let ra = conn.remote.as_bytes();
+                            let ra = ip_address_octets(conn.remote);
                             match xous::try_send_message(conn.cid,
                                 Message::new_scalar( // we should wait if the queue is full, as the "Drop" message is important
                                     conn.retop,

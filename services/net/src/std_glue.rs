@@ -23,14 +23,14 @@ pub(crate) fn write_address(address: IpAddress, data: &mut [u8]) -> Option<usize
     match address {
         IpAddress::Ipv4(a) => {
             *i.next()? = 4;
-            for (dest, src) in i.zip(a.as_bytes().iter()) {
+            for (dest, src) in i.zip(a.octets().iter()) {
                 *dest = *src;
             }
             Some(5)
         }
         IpAddress::Ipv6(a) => {
             *i.next()? = 6;
-            for (dest, src) in i.zip(a.as_bytes().iter()) {
+            for (dest, src) in i.zip(a.octets().iter()) {
                 *dest = *src;
             }
             Some(16)
