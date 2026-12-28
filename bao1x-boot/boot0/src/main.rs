@@ -279,13 +279,24 @@ pub unsafe extern "C" fn rust_entry() -> ! {
                 csprng.random_delay();
                 if paranoid1 != 0 || paranoid2 != 0 {
                     // re-check the image: it *should* pass. If not, die.
-                    bao1x_hal::sigcheck::validate_image(
+                    match bao1x_hal::sigcheck::validate_image(
                         configuration,
                         None,
                         Some(&mut csprng),
                         HardenedBool::FALSE,
-                    )
-                    .unwrap_or_else(|_| die());
+                    ) {
+                        Ok((key2, key_inv2, tag2, target2, pq_tag2)) => {
+                            if key2 != !key_inv2
+                                || key2 != key
+                                || tag2 != tag
+                                || target2 != target
+                                || pq_tag2 != pq_tag
+                            {
+                                die();
+                            }
+                        }
+                        Err(_) => die(),
+                    }
                 }
                 csprng.random_delay();
                 bollard!(die, 4);
