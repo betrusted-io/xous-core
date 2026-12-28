@@ -214,6 +214,10 @@ pub unsafe extern "C" fn rust_entry() -> ! {
     };
     #[cfg(not(feature = "oem-baosec-lite"))]
     let mut oled = if board_type == BoardTypeCoding::Baosec {
+        bao1x_hal::board::assert_periph_reset(&iox, false);
+        let oled_pwr = bao1x_hal::board::setup_oled_power_pin(&iox);
+        iox.set_gpio_pin(oled_pwr.0, oled_pwr.1, bao1x_api::IoxValue::High);
+
         Some(bao1x_hal::sh1107::Oled128x128::new(
             bao1x_hal::sh1107::MainThreadToken::new(),
             perclk,

@@ -105,6 +105,10 @@ use cute::*;
 mod rram;
 #[cfg(feature = "rramtests")]
 use rram::*;
+#[cfg(not(feature = "hosted-baosec"))]
+mod power;
+#[cfg(not(feature = "hosted-baosec"))]
+use power::*;
 
 pub struct CmdEnv {
     common_env: CommonEnv,
@@ -119,6 +123,8 @@ pub struct CmdEnv {
     aes_cmd: Aes,
     #[cfg(feature = "rramtests")]
     rram: Rram,
+    #[cfg(not(feature = "hosted-baosec"))]
+    power: Power,
 }
 impl CmdEnv {
     pub fn new(xns: &xous_names::XousNames) -> CmdEnv {
@@ -151,6 +157,8 @@ impl CmdEnv {
             aes_cmd,
             #[cfg(feature = "rramtests")]
             rram,
+            #[cfg(not(feature = "hosted-baosec"))]
+            power: power::Power::new(),
         }
     }
 
@@ -185,6 +193,8 @@ impl CmdEnv {
             &mut self.aes_cmd,
             #[cfg(feature = "rramtests")]
             &mut self.rram,
+            #[cfg(not(feature = "hosted-baosec"))]
+            &mut self.power,
         ];
 
         if let Some(cmdline) = maybe_cmdline {

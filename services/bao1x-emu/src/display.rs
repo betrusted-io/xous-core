@@ -154,6 +154,15 @@ impl<'a> Oled128x128 {
     }
 
     pub fn init(&mut self) -> Result<(), xous::Error> { Ok(()) }
+
+    pub fn powerdown(&mut self) {}
+
+    /// Safety: this must be followed-up by a call to init(). The reason it's not bundled into
+    /// this call is we need to introduce a platform-dependent delay of a couple milliseconds
+    /// before calling init(), and we don't want to put the platform-dependent delay into this driver.
+    pub unsafe fn powerup(&mut self) {}
+
+    pub fn brightness(&mut self, _level: u8) -> Result<(), xous::Error> { Ok(()) }
 }
 
 impl FrameBuffer for Oled128x128 {

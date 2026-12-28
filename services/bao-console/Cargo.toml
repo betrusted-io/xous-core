@@ -61,6 +61,7 @@ board-baosec = [
     "xous-swapper",
     "ux-api/board-baosec",
     "bio-lib",
+    "bao1x-hal/sensor-lis2dh12",
 ]
 oem-baosec-lite = ["bao1x-hal/sensor-lis2dh12"]
 hosted-baosec = [
