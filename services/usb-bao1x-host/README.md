@@ -1,4 +1,4 @@
-up# usb-bao1x-host
+# usb-bao1x-host
 
 Low-speed (1.5 Mbps) and full-speed (12 Mbps) USB host stack for the Baochip-1x
 BIO block, with a Xous service and a `bio-sim` harness. The USB protocol engine
