@@ -4,8 +4,8 @@
 // same shape as `apps/manifest.json`; it is merged on top of the in-tree manifest at build
 // time. Fragments are discovered from, in order of increasing precedence:
 //
-//   1. `<app>/manifest.json` for every app crate listed in the build
-//      (see `xtask/src/app_manifest_fragments.md`)
+//   1. `<app>/manifest.json` for every app crate listed in the build (see
+//      `xtask/src/app_manifest_fragments.md`)
 //   2. `apps/fragments/*.json`, in filename order (a simple drop-in directory)
 //
 // Merging is deterministic: apps are emitted in sorted order, so an image built from the
@@ -71,8 +71,8 @@ fn discover_fragments_in(root: &Path, apps: &[String]) -> Vec<PathBuf> {
     let root = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
     let mut fragments = Vec::<PathBuf>::new();
 
-    // 1. Per-app-crate manifests. `apps` here are the crate names being built; for
-    //    out-of-tree apps the crate directory is checked out under `apps/<name>/`.
+    // 1. Per-app-crate manifests. `apps` here are the crate names being built; for out-of-tree apps the crate
+    //    directory is checked out under `apps/<name>/`.
     for app in apps {
         let candidate = root.join("apps").join(app).join("manifest.json");
         if candidate.exists() {
@@ -172,9 +172,7 @@ pub(crate) fn generate_app_menus(apps: &[String]) {
             // A menu-less app is legal (services, background apps), but a *typo* in the
             // app list silently produces an image with no menu entry. Warn so that is
             // visible without failing builds that intentionally omit an entry.
-            println!(
-                "xtask: note: app `{app}` has no manifest entry; it will not appear in the app menu"
-            );
+            println!("xtask: note: app `{app}` has no manifest entry; it will not appear in the app menu");
         }
     }
 
@@ -334,9 +332,11 @@ fn overwrite_if_changed(new_string: &String, old_file: &str) {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use std::fs;
+
     use tempfile::TempDir;
+
+    use super::*;
 
     /// Serializes tests that must change the process working directory.
     static CWD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -426,7 +426,8 @@ mod tests {
         in_temp_root(BASE, |root| {
             fs::create_dir_all(root.join("apps/fragments")).unwrap();
             for name in ["zzz", "aaa", "mmm"] {
-                fs::write(root.join(format!("apps/fragments/{name}.json")), fragment_json(name, name)).unwrap();
+                fs::write(root.join(format!("apps/fragments/{name}.json")), fragment_json(name, name))
+                    .unwrap();
             }
             let found = discover_fragments_in(root, &[]);
             let names: Vec<String> =
@@ -459,7 +460,8 @@ mod tests {
 
         let tmp = TempDir::new().expect("tempdir");
         let root = tmp.path();
-        for dir in ["apps/fragments", "services/gam/src", "services/status/src", "services/cram-console/src"] {
+        for dir in ["apps/fragments", "services/gam/src", "services/status/src", "services/cram-console/src"]
+        {
             fs::create_dir_all(root.join(dir)).unwrap();
         }
         fs::write(root.join("apps/manifest.json"), BASE).unwrap();
