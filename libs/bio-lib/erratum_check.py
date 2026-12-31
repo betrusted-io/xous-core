@@ -16,9 +16,11 @@ Errata covered:
   BUG 2 ("phantom rs2"): For non-R/S/B-type instructions, bits [24:20] = 20
     triggers a spurious quantum signal.
 
+ABI names for BIO hardware registers (x16-x31) produce warnings, not patches.
+
 Exit codes:
-    0 - No errata found (or all patched with --autopatch)
-    1 - Errata found (check mode)
+    0 - No findings or --autopatch completed
+    1 - Errata or warnings found (check mode)
     2 - Usage / file error
 """
 
@@ -881,16 +883,9 @@ def check_instruction(asm_line):
     Check a single AsmLine for errata.
     Returns ErrataFinding or None.
     """
-    instr_text = asm_line.instr_text.strip()
-
-    # Skip empty, labels-only, directives, comments
+    # Ignore assembly comments inside the quoted instruction.
+    instr_text = re.split(r'//|#', asm_line.instr_text, maxsplit=1)[0].strip()
     if not instr_text:
-        return None
-    # Skip lines that are only comments inside the string
-    if instr_text.startswith('//'):
-        return None
-    # Skip relocation references
-    if _has_relocation(instr_text):
         return None
 
     # Handle "label: instruction" form - check the instruction part
@@ -902,29 +897,31 @@ def check_instruction(asm_line):
         if not instr_text:
             return None  # label-only
 
-    # Strip inline assembly comments (after //)
-    # Actually in the Rust bio_code! format, comments are outside the quotes.
-    # But some inline comments may be inside with "// comment" style.
-    # Let's be safe:
-    comment_pos = instr_text.find('//')
-    if comment_pos >= 0:
-        instr_text = instr_text[:comment_pos].strip()
-    if not instr_text:
-        return None
-
     mnemonic, operands = _parse_instruction(instr_text)
     if mnemonic is None:
         return None
 
-    check_fn = ERRATA_DISPATCH.get(mnemonic)
-    if check_fn is None:
-        return None  # not in dispatch table
+    # ABI names can hide hardware accesses even on instructions like mv
+    # that have no encoding errata. Include base registers in loads/stores.
+    aliases = []
+    for operand in operands:
+        base = re.search(r'\(\s*(\w+)\s*\)$', operand)
+        name = (base.group(1) if base else operand).lower()
+        if name in ABI_TO_X and _is_hw_reg(name) and name not in aliases:
+            aliases.append(name)
 
-    result = check_fn(mnemonic, operands, instr_text)
-    if result is None:
+    check_fn = ERRATA_DISPATCH.get(mnemonic)
+    result = None
+    if check_fn and not _has_relocation(instr_text):
+        result = check_fn(mnemonic, operands, instr_text)
+    if not result and not aliases:
         return None
 
-    bug_desc, patched_instrs = result
+    bug_desc, patched_instrs = result or ('', [])
+    if aliases:
+        warning = 'WARNING: ' + ', '.join(
+            f'{name} aliases BIO hardware register {ABI_TO_X[name]}' for name in aliases)
+        bug_desc = f'{bug_desc}; {warning}' if bug_desc else warning
 
     # If there was a label prefix, prepend it to the first patched instruction
     if label_prefix and patched_instrs:
@@ -1105,7 +1102,13 @@ def main():
 
         if findings:
             if args.autopatch:
-                count = patch_file(filepath, raw_lines, findings)
+                warnings = [f for f in findings if not f.patched_instrs]
+                if warnings:
+                    report_findings(filepath, warnings)
+                patches = [f for f in findings if f.patched_instrs]
+                if not patches:
+                    continue
+                count = patch_file(filepath, raw_lines, patches)
                 total_patched += count
                 print(f"{filepath}: patched {count} errata finding(s) in-place")
             else:
